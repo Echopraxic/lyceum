@@ -61,6 +61,9 @@ for (const vp of WIDTHS) {
       await page.getByRole('link', { name: 'Add a course' }).first().click();
       await expect(page.getByRole('heading', { level: 1, name: 'Add a course' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Copy the course prompt' })).toBeVisible();
+      // The built server finds COURSE_PROMPT.md: copied, or blocked with the text shown.
+      await page.getByRole('button', { name: 'Copy the course prompt' }).click();
+      await expect(page.getByText(/^Copied\.$|Copying was blocked/)).toBeVisible();
       await shot(page, `${vp.name}-add-course`);
 
       await pasteAndCheck(page, CHAT);
@@ -95,6 +98,43 @@ for (const vp of WIDTHS) {
     } finally {
       await server.stop();
       crossref.close();
+    }
+  });
+}
+
+for (const vp of WIDTHS) {
+  test(`${vp.name}: changed screens, and Add course is reachable with courses present`, async ({ page }) => {
+    const dirs = tempDirs();
+    copySample(dirs.courses);
+    cpSync(MESSY, join(dirs.courses, 'messy'), { recursive: true });
+    const server = new Server(dirs.courses, dirs.data);
+    await server.start();
+    try {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto(server.url);
+      await expect(page.getByRole('heading', { name: 'Introduction to Bayesian Statistics' })).toBeVisible();
+      await shot(page, `${vp.name}-dashboard-m5`, false);
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Add course' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Add a course' })).toBeVisible();
+      await noSidewaysScroll(page);
+
+      await page.goto(`${server.url}/course/intro-bayes`);
+      await expect(page.getByRole('link', { name: 'Paste files' })).toBeVisible();
+      await noSidewaysScroll(page);
+      await shot(page, `${vp.name}-course-paste`, false);
+
+      await page.goto(`${server.url}/course/messy/auto-numbered`);
+      await expect(page.getByRole('link', { name: 'Review this test' })).toBeVisible();
+      await noSidewaysScroll(page);
+      await shot(page, `${vp.name}-broken-test`, false);
+
+      await page.goto(`${server.url}/course/intro-bayes/m1-reading`);
+      await expect(page.locator('.sources .source-check').first()).toHaveText('Not checked');
+      await noSidewaysScroll(page);
+      await page.locator('.sources').scrollIntoViewIfNeeded();
+      await shot(page, `${vp.name}-reading-sources`, false);
+    } finally {
+      await server.stop();
     }
   });
 }

@@ -970,7 +970,8 @@ a.item-title:hover {
     padding: 0 14px;
     gap: 10px;
   }
-  .site-nav {
+  /* The brand already links to the courses, so only that link is dropped on phones. */
+  .site-nav a[href="/"] {
     display: none;
   }
   .sync-label {

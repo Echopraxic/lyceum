@@ -107,3 +107,12 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **Backups**: once per local day, `data/backups/progress-YYYY-MM-DD.db` via SQLite's online backup; the newest 14 are kept.
 - **Security**: the server listens on 127.0.0.1 only and refuses requests whose Host or Origin isn't this server (extra names through `LYCEUM_HOSTS` / `LYCEUM_ORIGINS`, for the M6 phone setup). Files are served only if they are in the course's file list and resolve inside the course folder.
 - **Environment overrides** (used by the e2e tests): `LYCEUM_PORT`, `LYCEUM_COURSES`, `LYCEUM_DATA`, `LYCEUM_WEB`.
+
+## Milestone 3 (2026-12-08)
+
+### Learner's answers
+
+- **No timer** on tests. Nothing about time is shown while taking one.
+- **Practice retakes allowed.** Any test or the final can be retaken as often as the learner likes; only the first attempt counts and later ones are labelled "Practice". Homework counts the best attempt.
+- **Homework shows answers after submitting**, like tests. No per-question checking.
+- **Grades show percent and letter**, e.g. "87% · B". A 90, B 80, C 70, D 60, below 60 F. No plus or minus.

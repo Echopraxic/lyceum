@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { extensionOf, isDone, type Course, type CourseItem, type CourseState } from '@lyceum/core';
 import { useApp } from '../app-state';
-import { isAssessment, isTracked, typeLabel } from '../items';
+import { isTracked, typeLabel } from '../items';
 import { TestPage } from './TestPage';
 import { DocxView } from '../components/DocxView';
 import { PdfViewer } from '../components/PdfViewer';
@@ -155,7 +155,7 @@ export function ItemPage({ courseId, itemId }: { courseId: string; itemId: strin
   if (!course) return <NotFound what="course" />;
   if (!item) return <NotFound what="item" />;
   // Test files never open as readings.
-  if (isAssessment(item)) return <TestPage key={`${course.id}/${item.id}`}course={course} item={item} cs={state.courses[course.id]} client={client} />;
+  if (item.type !== 'reading') return <TestPage key={`${course.id}/${item.id}`} course={course} item={item} cs={state.courses[course.id]} client={client} />;
   // A fresh component per reading, so position and loading state never leak between readings.
   return <Reader key={`${course.id}/${item.id}`} course={course} item={item} cs={state.courses[course.id]} client={client} />;
 }

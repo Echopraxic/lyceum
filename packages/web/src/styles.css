@@ -245,6 +245,7 @@ h3 {
   background: var(--accent);
   color: var(--accent-text);
   font: inherit;
+  font-family: var(--font-ui);
   font-size: 0.9375rem;
   font-weight: 550;
   text-decoration: none;
@@ -944,6 +945,12 @@ a.item-title:hover {
 }
 
 @media (max-width: 640px) {
+  .pdf-toolbar {
+    gap: 4px;
+  }
+  .pdf-toolbar .button {
+    padding: 6px 8px;
+  }
   .pdf-label {
     position: absolute;
     width: 1px;
@@ -1513,4 +1520,12 @@ a.item-title:hover {
   .gradebook-summary {
     padding: 16px;
   }
+}
+
+.pdf-toolbar {
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+}
+.steps .field + p {
+  margin-top: 8px;
 }

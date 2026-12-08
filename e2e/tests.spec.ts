@@ -125,6 +125,13 @@ test('editing a test file leaves old results unchanged', async ({ page }) => {
     await expect(page.locator('#q-1 .status-badge')).toHaveText('Correct');
     const resultsUrl = page.url();
 
+    // Start a practice retake and answer question 1 and 5, with the page left open.
+    await page.goto(TEST_URL(server));
+    await page.getByRole('button', { name: 'Start a practice retake' }).click();
+    await page.locator('#q-1').getByRole('radio').nth(0).check();
+    await page.locator('#q-5').getByRole('textbox').fill('likelihood');
+    await expect(page.getByText('Saved on this device')).toBeVisible();
+
     // Rewrite question 1 and its key in the course folder.
     const file = join(dirs.courses, 'intro-bayes', 'm1-test.txt');
     writeFileSync(
@@ -134,13 +141,11 @@ test('editing a test file leaves old results unchanged', async ({ page }) => {
         .replace('ANSWER: A\n', 'ANSWER: C\n'),
     );
 
-    // A new attempt uses the new file (it is a practice retake).
-    // Wait for the app to pick up the changed file (it checks every few seconds).
-    await page.waitForTimeout(4000);
-    await page.goto(TEST_URL(server));
-    await page.getByRole('button', { name: 'Start a practice retake' }).click();
-    await expect(page.getByText('Practice retake', { exact: true })).toBeVisible();
+    // The open page picks up the new question and clears only the answer to the changed one.
     await expect(page.getByText('Which probability is the false positive rate?')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('The test file changed since you started.')).toBeVisible();
+    await expect(page.locator('#q-1').getByRole('radio').nth(0)).not.toBeChecked();
+    await expect(page.locator('#q-5').getByRole('textbox')).toHaveValue('likelihood');
     page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: 'Discard answers' }).click();
     await expect(page.getByRole('button', { name: 'Start a practice retake' })).toBeVisible();

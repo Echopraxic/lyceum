@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatGrade, itemGrade, parseNumber, type AnswerValue, type Course, type CourseItem, type CourseState, type Question } from '@lyceum/core';
+import { formatGrade, itemGrade, parseNumber, questionHash, type AnswerValue, type Course, type CourseItem, type CourseState, type Question } from '@lyceum/core';
 import type { useApp } from '../app-state';
 import type { Draft } from '../db';
 import { discardDraft, isBlankAnswer, loadDraft, reconcileDraft, saveAnswers, startDraft } from '../drafts';
@@ -31,6 +31,8 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [dropped, setDropped] = useState<number[]>([]);
+  /** Text hash of the question each answer was given to. */
+  const answeredHashes = useRef<Record<string, string>>({});
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +50,7 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
       if (!alive) return;
       if (d) {
         const r = reconcileDraft(d, questions);
+        answeredHashes.current = { ...d.hashes };
         setAnswers(r.answers);
         setDropped(r.dropped);
         if (r.dropped.length) setSaveState('saved');
@@ -88,6 +91,7 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
   }, [flush]);
 
   const setAnswer = (q: Question, value: AnswerValue) => {
+    answeredHashes.current[String(q.number)] = questionHash(q.text);
     setAnswers((prev) => ({ ...prev, [String(q.number)]: value }));
     dirty.current = true;
     setSaveState('saving');
@@ -101,9 +105,26 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
     setDraft(d);
     setAnswers({});
     setDropped([]);
+    answeredHashes.current = {};
     setSaveState('idle');
     requestAnimationFrame(() => document.getElementById('q-1')?.scrollIntoView({ block: 'start' }));
   };
+
+  // The course file can change while the test is open (the app checks every few seconds).
+  // Answers to questions that changed are cleared, as they are when a saved draft is reopened.
+  const firstQuestions = useRef(item.assessment);
+  useEffect(() => {
+    if (firstQuestions.current === item.assessment) return;
+    firstQuestions.current = item.assessment;
+    const r = reconcileDraft({ answers: latest.current.answers, hashes: answeredHashes.current }, questions);
+    if (!r.dropped.length) return;
+    setAnswers(r.answers);
+    setDropped((prev) => [...new Set([...prev, ...r.dropped])].sort((a, b) => a - b));
+    dirty.current = true;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void flush(), SAVE_DELAY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.assessment]);
 
   const blanks = questions.filter((q) => isBlankAnswer(answers[String(q.number)])).map((q) => q.number);
 

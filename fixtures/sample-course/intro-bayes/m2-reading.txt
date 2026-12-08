@@ -1,0 +1,5 @@
+In module 1 we updated a belief about a yes-or-no hypothesis. Often the unknown is a number instead, such as the probability that a coin lands heads or the share of voters who support a policy.
+For a proportion between 0 and 1, a convenient prior is the Beta distribution. A Beta(a, b) prior behaves as if you had already seen a successes and b failures, give or take one. Beta(1, 1) is flat: every proportion is equally plausible.
+When the data are a count of successes in a fixed number of trials, the likelihood is binomial. The Beta prior and the binomial likelihood fit together neatly. After seeing k successes in n trials, a Beta(a, b) prior becomes a Beta(a + k, b + n - k) posterior.
+The posterior mean is (a + k) / (a + b + n). It sits between the prior mean a / (a + b) and the observed proportion k / n, and moves towards the data as n grows.
+In short: with little data the prior matters a lot; with plenty of data, reasonable priors lead to almost the same answer.

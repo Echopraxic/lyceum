@@ -1,0 +1,30 @@
+HOMEWORK: Bayes' rule by hand
+
+QUESTION 1: Which expression equals $P(A \mid B)$?
+TYPE: choice
+POINTS: 2
+OPTION A: $P(B \mid A)$
+OPTION B: $\frac{P(A \cap B)}{P(B)}$
+OPTION C: $P(A) \times P(B)$
+OPTION D: $\frac{P(A \cap B)}{P(A)}$
+ANSWER: B
+EXPLANATION: By definition, $P(A \mid B) = P(A \cap B) / P(B)$. Option D is $P(B \mid A)$, the swapped conditional.
+
+QUESTION 2: Prior 0.01, sensitivity 0.9, false positive rate 0.05. Find the posterior probability of disease after a positive test, to three decimals.
+TYPE: number
+POINTS: 4
+ANSWER: 0.154
+TOLERANCE: 0.002
+EXPLANATION: $0.009 / (0.009 + 0.0495) = 0.1538$.
+
+QUESTION 3: What is the name for your belief in a hypothesis before you see the evidence?
+TYPE: short
+POINTS: 1
+ACCEPT: prior | prior probability | the prior
+EXPLANATION: The prior, $P(H)$, is updated into the posterior, $P(H \mid E)$.
+
+QUESTION 4: Explain the base-rate fallacy with an example of your own.
+TYPE: written
+POINTS: 10
+MODEL ANSWER: The base-rate fallacy is ignoring how common or rare something is when judging evidence about it. For example, a fraud alarm that flags 95% of fraud and 2% of honest purchases sounds reliable, but if only 1 in 1,000 purchases is fraud, most flagged purchases are honest. The mistake comes from focusing on the likelihood of the evidence and forgetting the prior.
+RUBRIC: 4 points: correct definition. 3 points: valid example of the student's own. 3 points: explains the mechanism (the prior is ignored).

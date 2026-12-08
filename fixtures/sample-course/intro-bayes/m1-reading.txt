@@ -1,0 +1,47 @@
+HEADING: Probability as a degree of belief
+In everyday life we reason under uncertainty all the time. Will it rain? Is this email spam? Does this patient have the disease? Bayesian statistics treats probability as a degree of belief that can be updated when new evidence arrives.
+A probability of 0.7 that it will rain tomorrow does not describe a long-run frequency of identical tomorrows. It describes how strongly the evidence you have supports rain.
+
+HEADING: Conditional probability
+The probability of A given B, written $P(A \mid B)$, is the probability of A once we know that B is true. It is defined as
+$$P(A \mid B) = \frac{P(A \cap B)}{P(B)}$$
+Order matters. $P(\text{positive} \mid \text{disease})$ is not the same as $P(\text{disease} \mid \text{positive})$. Confusing the two is one of the most common mistakes in reasoning about evidence.
+
+HEADING: Bayes' rule
+Bayes' rule turns one conditional probability around to give the other:
+$$P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E)}$$
+Here $P(H)$ is the prior, your belief in hypothesis H before seeing the evidence. $P(E \mid H)$ is the likelihood, how probable the evidence is if H is true. $P(H \mid E)$ is the posterior, your updated belief.
+The denominator adds up every way the evidence could occur: $P(E) = P(E \mid H)P(H) + P(E \mid \neg H)P(\neg H)$.
+
+HEADING: A worked example
+A disease affects 1% of people. A test detects it 90% of the time when it is present (sensitivity) and gives a false positive 5% of the time when it is absent. You test positive. How worried should you be?
+The prior is 0.01. The chance of a positive result is $0.9 \times 0.01 + 0.05 \times 0.99 = 0.009 + 0.0495 = 0.0585$. So the posterior is $0.009 / 0.0585 \approx 0.154$.
+Despite the positive test, the chance of disease is only about 15%. Most positive results come from the large group of healthy people.
+You can check the arithmetic in a few lines of Python:
+CODE: python
+prior = 0.01
+sensitivity = 0.9
+false_positive = 0.05
+evidence = sensitivity * prior + false_positive * (1 - prior)
+print(round(sensitivity * prior / evidence, 3))  # "0.154"
+END CODE
+
+HEADING: Common mistakes
+Ignoring the base rate. People told a test is "90% accurate" tend to answer 90% for the worked example above. This is the base-rate fallacy.
+Swapping the conditional. A small $P(E \mid \neg H)$ does not by itself make $P(H \mid E)$ large.
+Treating the posterior as final. Today's posterior is tomorrow's prior.
+
+SOURCE: How to improve Bayesian reasoning without instruction: Frequency formats
+AUTHORS: Gerd Gigerenzer, Ulrich Hoffrage
+YEAR: 1995
+LINK: https://doi.org/10.1037/0033-295X.102.4.684
+
+SOURCE: An Essay towards Solving a Problem in the Doctrine of Chances
+AUTHORS: Thomas Bayes, Richard Price
+YEAR: 1763
+LINK: https://doi.org/10.1098/rstl.1763.0053
+
+SOURCE: Statistical Rethinking: A Bayesian Course with Examples in R and Stan (2nd edition)
+AUTHORS: Richard McElreath
+YEAR: 2020
+LINK: not available

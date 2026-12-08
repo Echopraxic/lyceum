@@ -1,0 +1,60 @@
+COURSE: Introduction to Bayesian Statistics
+DESCRIPTION: Reason about uncertainty using probability, and update beliefs with data.
+LEVEL: Beginner
+WEIGHTS: homework 40, tests 40, final 20
+
+MODULE 1: Thinking in probabilities
+GOAL: Explain and apply Bayes' rule.
+
+ITEM: m1-reading
+TITLE: From belief to evidence
+TYPE: reading
+MINUTES: 45
+FILE: m1-reading
+
+ITEM: m1-homework
+TITLE: Bayes' rule by hand
+TYPE: homework
+MINUTES: 60
+FILE: m1-homework
+
+ITEM: m1-test
+TITLE: Module 1 test
+TYPE: test
+MINUTES: 40
+FILE: m1-test
+
+MODULE 2: Updating with data
+GOAL: Update a Beta prior with binomial data and interpret the posterior.
+
+ITEM: m2-reading
+TITLE: Priors, likelihoods and posteriors
+TYPE: reading
+MINUTES: 50
+FILE: m2-reading
+
+ITEM: m2-paper
+TITLE: Bayes' original essay (optional)
+TYPE: reading
+FILE: bayes-essay.pdf
+
+ITEM: m2-homework
+TITLE: Coin flips and the Beta distribution
+TYPE: homework
+MINUTES: 60
+FILE: m2-homework
+
+ITEM: m2-test
+TITLE: Module 2 test
+TYPE: test
+MINUTES: 40
+FILE: m2-test
+
+MODULE 3: Final exam
+GOAL: Show you can use Bayesian reasoning end to end.
+
+ITEM: final-exam
+TITLE: Final exam
+TYPE: final
+MINUTES: 90
+FILE: final-exam

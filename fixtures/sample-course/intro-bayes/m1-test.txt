@@ -1,0 +1,45 @@
+TEST: Module 1 test
+
+QUESTION 1: A test is 90% sensitive. Which probability is that?
+TYPE: choice
+POINTS: 2
+OPTION A: P(positive | disease)
+OPTION B: P(disease | positive)
+OPTION C: P(positive | no disease)
+ANSWER: A
+EXPLANATION: Sensitivity conditions on having the disease.
+
+QUESTION 2: Which quantities do you need to compute $P(\text{disease} \mid \text{positive})$ with Bayes' rule?
+TYPE: multiple
+POINTS: 3
+OPTION A: The prevalence of the disease
+OPTION B: The sensitivity of the test
+OPTION C: The false positive rate of the test
+OPTION D: The number of people in the original study
+ANSWER: A, B, C
+EXPLANATION: Prior, likelihood and the false positive rate give $P(E)$. Study size affects how well those are known, not the formula.
+
+QUESTION 3: If a test is 99% sensitive, a positive result means a 99% chance of having the disease.
+TYPE: truefalse
+POINTS: 1
+ANSWER: false
+EXPLANATION: That swaps the conditional. The posterior also depends on the prior and the false positive rate.
+
+QUESTION 4: Prior 0.02, sensitivity 0.95, false positive rate 0.10. Find the posterior probability of disease after a positive test, to three decimals.
+TYPE: number
+POINTS: 4
+ANSWER: 0.162
+TOLERANCE: 0.002
+EXPLANATION: $0.019 / (0.019 + 0.098) = 0.1624$.
+
+QUESTION 5: In Bayes' rule, what is $P(E \mid H)$ called?
+TYPE: short
+POINTS: 2
+ACCEPT: likelihood | the likelihood | likelihood function
+EXPLANATION: The likelihood measures how well the hypothesis predicts the evidence.
+
+QUESTION 6: A friend says: "The test is 95% accurate and I tested positive, so I'm 95% sure I'm sick." Explain what is wrong and what they need to know.
+TYPE: written
+POINTS: 10
+MODEL ANSWER: They are treating the sensitivity as the posterior. They need the base rate of the illness and the false positive rate. If the illness is rare, most positives can be false positives, so the posterior can be far below 95%.
+RUBRIC: 4 points: identifies swapping the conditional. 3 points: names the base rate as missing. 3 points: explains why a rare condition lowers the posterior.

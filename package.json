@@ -1,0 +1,25 @@
+{
+  "name": "lyceum",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/server",
+    "packages/web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node scripts/vitest.mjs run",
+    "test:watch": "node scripts/vitest.mjs",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/server --noEmit",
+    "fixtures:docx": "node scripts/make-docx-fixtures.ts"
+  },
+  "devDependencies": {
+    "docx": "^9.16.2",
+    "jszip": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,36 @@
+HOMEWORK: Coin flips and the Beta distribution
+
+QUESTION 1: You start with a Beta(2, 2) prior on a coin's probability of heads and see 7 heads in 10 flips. What is the posterior mean? Give three decimals.
+TYPE: number
+POINTS: 3
+ANSWER: 0.643
+TOLERANCE: 0.001
+EXPLANATION: The posterior is Beta(9, 5), with mean $9 / 14 \approx 0.643$.
+
+QUESTION 2: What does this program print?
+CODE: python
+a, b = 2, 2
+heads, flips = 7, 10
+a_post = a + heads
+b_post = b + (flips - heads)
+print(a_post, b_post)
+END CODE
+TYPE: choice
+POINTS: 2
+OPTION A: 9 5
+OPTION B: 7 3
+OPTION C: 9 3
+OPTION D: 2 2
+ANSWER: A
+EXPLANATION: Add the heads to a and the tails to b: 2 + 7 = 9 and 2 + 3 = 5.
+
+QUESTION 3: The Beta distribution is a conjugate prior for a binomial likelihood.
+TYPE: truefalse
+ANSWER: true
+EXPLANATION: A Beta prior with binomial data gives a Beta posterior.
+
+QUESTION 4: Explain how the influence of the prior on the posterior changes as you collect more data, using the posterior mean formula.
+TYPE: written
+POINTS: 6
+MODEL ANSWER: The posterior mean is $(a + k) / (a + b + n)$. When n is small, a and b make up a large part of the numerator and denominator, so the prior pulls the estimate towards $a / (a + b)$. As n grows, k and n dominate and the mean approaches $k / n$.
+RUBRIC: 2 points: states the formula correctly. 2 points: small-data case. 2 points: large-data case.

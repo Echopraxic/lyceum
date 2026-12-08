@@ -1,0 +1,12 @@
+node_modules/
+dist/
+courses/
+data/
+*.log
+.vite/
+test-results/
+playwright-report/
+~$*
+
+# Learner course documents dropped in the project root (private, never published)
+/*.docx

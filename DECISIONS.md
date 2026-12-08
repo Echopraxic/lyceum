@@ -1,0 +1,80 @@
+# Decisions
+
+Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom of each section.
+
+## Setup and workflow (learner's answers, 2026-12-07)
+
+- **COURSE_PROMPT.md**: the learner supplies their own copy. The parser follows BUILD_GUIDE section 3; any conflict with the prompt is raised, not silently resolved.
+- **LLM chat**: mainly ChatGPT. Paste-back parsing (imports, grades) is tested against ChatGPT-style replies: markdown, code fences, chatter before and after.
+- **Word apps**: Microsoft Word and Google Docs. Fixtures include .docx files saved by both.
+- **Phone**: Android (Chrome PWA). iOS-specific workarounds are not a priority, but nothing relies on background sync anyway (guide section 4).
+- **courses/** lives inside the Lyceum folder, git-ignored. It is not in a cloud-synced folder.
+- **Version control**: git, pushed to a public GitHub repo `Echopraxic/lyceum`. `courses/` and `data/` are git-ignored, so no study material or progress is published. One commit per approved milestone.
+- **Sample course**: Introduction to Bayesian Statistics, matching the guide's examples.
+- **.docx fixtures**: generated in code for automated tests, plus copies the learner makes by pasting into Word and Google Docs.
+- **First real courses** may be math/statistics, programming, science or humanities, so LaTeX, code, numbers and essays all get realistic test cases.
+
+## File format
+
+- **Markdown decoration is stripped from label lines.** Before a line is checked for a label, leading `#`, `>`, `-`, `*`, `+`, list numbers (`1.`, `1)`) and surrounding `**`/`__` are removed, so `**COURSE:** Intro`, `## MODULE 1: Basics` and `- OPTION A: x` are all read as labels. The format itself is unchanged.
+- **Course ID is the folder name**, as in the guide. Renaming a folder starts afresh; old events stay in the database and reattach if the name comes back.
+- **An item removed from course-plan is hidden**: it leaves the course page, grades and schedule. Its events are kept and it reappears with its progress if the ID returns.
+- **Questions are identified by their written number** (`QUESTION 4` is question 4 in answers, grading prompts and corrections). Duplicate numbers are an error (review screen). Gaps are allowed.
+- **A missing question TYPE is inferred when it is unambiguous**: options and one letter → `choice`; several letters → `multiple`; `true`/`false` → `truefalse`; a numeric answer → `number`; `ACCEPT` → `short`; `MODEL ANSWER` → `written`. Otherwise an error names the question.
+- **Question text, options, explanations and model answers support LaTeX (`$`, `$$`) and `CODE:` … `END CODE` blocks**, the same as readings.
+- **Markdown stripping is tentative.** Decoration is removed only if a recognized label remains afterwards; otherwise the line is kept as written, so bullets in question text and readings survive. Trailing `**` after a value is also removed (`**COURSE: Intro**`). Nothing inside `CODE:` … `END CODE` is stripped or scanned for labels.
+- **Typography is folded across all of course-plan and test files** (not only label lines, extending guide section 3): curly quotes → straight, en/em dashes → `-`/`--`, `…` → `...`, Unicode minus → `-`, non-breaking spaces → spaces. The same folding applies to .txt and .docx, so a Word copy parses exactly like the original. Readings keep their typography for display; when tests compare reading output, they compare with folding applied.
+- **The plan's TYPE decides whether an item is a reading or a test.** If the file's first line disagrees (e.g. a `reading` item whose file starts `TEST:`), the item goes to the review screen. A test file is never shown as a reading.
+- **Context rule for written questions:** after `MODEL ANSWER` or `RUBRIC` within a question, the labels `ANSWER`, `ACCEPT`, `OPTION` and `TOLERANCE` count as text until the next `QUESTION`.
+- **The serializer always writes an explicit TYPE** (including inferred ones) and canonical uppercase labels, so parse → serialize → parse is stable.
+
+## Numbers
+
+- **Commas are thousands separators only.** `1,234` = 1234. A comma not followed by a group of three digits (`0,15`) is rejected with "use a dot for decimals". `0,154` reads as 154 under that rule, so it is also rejected whenever it starts with `0,`.
+- **The number parser is in core from M1** (type inference needs it) and accepts: Unicode minus, vulgar fractions (½), plain fractions (`3/4`), `1.5e-3`, `1.5×10^-3`, `1.5 x 10^-3`, `1.5*10^-3`.
+
+## Data
+
+- **Correction hash**: `question_corrected` stores a hash of the question text after typography folding and whitespace collapsing, so re-saving a file in Word does not orphan corrections. The hash is a pure-JS function in core (no Web Crypto dependency), so it runs the same in Node and the browser.
+- **Forward compatibility**: every event type has a zod schema. The server stores any event with a valid envelope (id, deviceId, courseId, at, type), even an unknown type. The reducer skips unknown types and invalid payloads instead of throwing, so a phone and computer on different app versions can still sync.
+
+## Milestone 1 (2026-12-07)
+
+### Learner's answers
+
+- **Blank lines are dropped everywhere, including inside `CODE` blocks.** Word and Google Docs add blank paragraphs on paste and the app can't tell them from intended ones. Code keeps its indentation (from .txt; Word often loses it anyway).
+
+### Course plan
+
+- **Item IDs are lowercased** (`M1-Reading` → `m1-reading`). Allowed characters: lowercase letters, digits, `.`, `-`, `_`.
+- **`FILE` defaults to the item ID** when the line is missing (COURSE_PROMPT.md always writes them equal).
+- **`MINUTES`** takes the number in the value; a range (`45-60`) uses the upper bound; `hours` multiplies by 60. Unreadable → 45 with a warning.
+- **`WEIGHTS`** reads `homework N`, `tests N`, `final N` in any order, with optional colons and `%`. A category not listed gets weight 0.
+- **Item `TYPE` synonyms**: `quiz`, `exam` → test; `final exam` → final; `assignment`, `exercises`, `problem set` → homework; `lesson` → reading. A missing or unknown TYPE is an error. An untyped item whose file is a test goes to review; it is never shown as a reading.
+- **COURSE_PROMPT.md fit**: the final exam sits in its own last module, as the prompt asks; nothing special is needed. The "Get course prompt" button (M5) will copy only the text below the `---` line, which is the part the prompt says to paste.
+
+- **Saved files are unwrapped.** COURSE_PROMPT.md has the learner save each chat code block as a file, so a saved file may still contain `FILE START:` … `FILE END` and chat text around it. If a file has a `FILE START:` line, only the lines up to `FILE END` are read (markdown around either line is ignored). No `FILE END` gives a warning that the chat may have been cut off; several blocks or a name that doesn't match the file name also give warnings. This extends guide section 7's paste rule to saved files; core's `findWrappedFiles` will also serve the M5 paste importer.
+
+### Tests and homework
+
+- **The first line (`TEST:`/`HOMEWORK:`/`FINAL:`) is optional.** Missing → a warning only. If it disagrees with the plan's type (e.g. `TEST:` on a homework item), the plan wins with a warning; both are assessments, so nothing leaks.
+- **Question `TYPE` synonyms**: `multiple choice`/`mcq`/`single` → choice; `select all`/`checkboxes`/`multiple select` → multiple; `true/false`/`tf` → truefalse; `numeric`/`calculation` → number; `short answer`/`fill in the blank` → short; `essay`/`long answer`/`proof`/`open-ended` → written.
+- **Answer leniency**: letters as `A, C`, `A and C`, `(B)`; truefalse as `true/false/t/f/yes/no`; a number answer followed by words (`0.154 (rounded)`) uses the number with a warning; `TOLERANCE` may start with `±`, but a percentage is an error (tolerance is absolute). A `short` question with `ANSWER` but no `ACCEPT` uses `ANSWER` with a warning.
+- **A question with an error is left out of the parsed test** and the file goes to the review screen; the rest of the course still works.
+- **A PDF named as a test, homework or final** goes to review (PDFs are readings only).
+- **A file with `HEADING` or `SOURCE` labels is a reading**, even if it has worked examples written as `QUESTION`/`ANSWER`. Only a `TEST:`/`HOMEWORK:`/`FINAL:` first line makes such a file a test.
+- **A file over 50 MB** stays listed and goes to review with a "too large" message, rather than looking as if it were missing.
+
+### Files and storage
+
+- **.docx → lines** via mammoth's HTML, not its raw-text mode: one line per paragraph, heading, list item or table cell, plus a line break for every soft break (Shift+Enter). Google Docs stores pasted lines as soft breaks, and raw-text mode dropped them, gluing `QUESTION 1: ...` and `TYPE: choice` into one line. Found on the learner's own Google Docs file. The generated fixtures include soft-break files.
+- **Weekdays are numbered 0 = Sunday … 6 = Saturday** in events.
+- **`attempt_submitted` also stores `itemType`** (homework, test or final), which the guide's table doesn't list. It fixes whether the attempt counts as best-attempt or first-attempt even if the plan's TYPE changes later.
+- **Pace start date**: if a `pace_changed` event exists without a `course_started`, the start date is left empty rather than derived from a UTC timestamp.
+- **Event store**: SQLite table `events` numbered by `seq` (arrival order); `PRAGMA user_version` tracks the schema. Payloads are stored as JSON text. Unknown event types with a valid envelope are stored and synced.
+- **Reducer ties**: events sort by `at`, then `id`, then full content. A repeated event ID keeps the first after sorting; a repeated attempt ID keeps the first attempt.
+
+### Tooling
+
+- **Run tests with `npm test`, not `npx vitest`.** On Windows, a working directory spelled with a lowercase drive letter (`c:\...`, as VS Code terminals open it) makes Vitest load two copies of itself, and every suite fails with "failed to find the current suite" or "Cannot read properties of undefined (reading 'config')". `scripts/vitest.mjs` starts Vitest from the uppercase spelling. Vitest's on-disk module cache (`fsModuleCache`) is also off; the suite takes about 2 seconds without it.
+- `npm run fixtures:docx` regenerates the Word-damaged .docx copies of the sample. `node scripts/strip-docx-metadata.ts <folder>` blanks author names in hand-made .docx files before they are committed.

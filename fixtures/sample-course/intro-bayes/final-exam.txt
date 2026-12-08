@@ -1,0 +1,45 @@
+FINAL: Final exam
+
+QUESTION 1: A spam filter flags 98% of spam and 1% of legitimate email. 20% of email is spam. What is the probability that a flagged email is spam? Give three decimals.
+TYPE: number
+POINTS: 5
+ANSWER: 0.961
+TOLERANCE: 0.002
+EXPLANATION: $0.98 \times 0.2 = 0.196$; $0.01 \times 0.8 = 0.008$; $0.196 / 0.204 = 0.9608$.
+
+QUESTION 2: Which prior best describes having no idea about a proportion?
+TYPE: choice
+POINTS: 2
+OPTION A: Beta(1, 1)
+OPTION B: Beta(50, 50)
+OPTION C: Beta(10, 1)
+ANSWER: A
+EXPLANATION: Beta(1, 1) is flat. Beta(50, 50) is confident about 0.5 and Beta(10, 1) favours values near 1.
+
+QUESTION 3: Which of these are parts of Bayes' rule?
+TYPE: multiple
+POINTS: 3
+OPTION A: The prior
+OPTION B: The likelihood
+OPTION C: The p-value
+OPTION D: The evidence, or marginal likelihood
+ANSWER: A, B, D
+EXPLANATION: A p-value is a frequentist quantity and does not appear in Bayes' rule.
+
+QUESTION 4: The posterior from one study can serve as the prior for the next.
+TYPE: truefalse
+POINTS: 1
+ANSWER: true
+EXPLANATION: Updating can be done in stages.
+
+QUESTION 5: What is the name of the error of ignoring how common a condition is when judging evidence?
+TYPE: short
+POINTS: 2
+ACCEPT: base-rate fallacy | base rate fallacy | base-rate neglect | base rate neglect
+EXPLANATION: See module 1.
+
+QUESTION 6: Design a small Bayesian analysis for a question you care about: state the hypothesis or proportion, choose and justify a prior, describe the data you would collect, and explain how you would update.
+TYPE: written
+POINTS: 12
+MODEL ANSWER: I want to estimate the share of my sourdough loaves that rise well. I use a Beta(2, 2) prior because I expect around half but am unsure. I will record whether each of the next 20 loaves rises well. If 14 do, the posterior is Beta(16, 8) with mean 0.67, and I would use it as the prior for the next batch.
+RUBRIC: 3 points: clear quantity or hypothesis. 3 points: justified prior. 3 points: concrete data. 3 points: correct update.

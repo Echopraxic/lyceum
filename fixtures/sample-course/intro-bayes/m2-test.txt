@@ -1,0 +1,35 @@
+TEST: Module 2 test
+
+QUESTION 1: Which statements about the Beta(1, 1) distribution are true?
+TYPE: multiple
+POINTS: 3
+OPTION A: It is uniform on the interval from 0 to 1.
+OPTION B: Its mean is 0.5.
+OPTION C: It favours proportions near 0.
+OPTION D: Its variance is larger than that of Beta(10, 10).
+ANSWER: A, B, D
+EXPLANATION: Beta(1, 1) is flat with mean 1/2 and variance 1/12, far wider than Beta(10, 10), whose variance is about 0.012.
+
+QUESTION 2: With a Beta(1, 1) prior you observe 3 successes in 4 trials. What is the posterior mean?
+TYPE: number
+POINTS: 3
+ANSWER: 2/3
+TOLERANCE: 0.005
+EXPLANATION: The posterior is Beta(4, 2), with mean $4 / 6 = 2/3$.
+
+QUESTION 3: A prior that gives a posterior in the same family is called a ____ prior.
+TYPE: short
+POINTS: 1
+ACCEPT: conjugate | conjugate prior
+EXPLANATION: Beta and binomial are a conjugate pair.
+
+QUESTION 4: With enough data, two analysts who start from different reasonable priors reach similar posteriors.
+POINTS: 1
+ANSWER: true
+EXPLANATION: The data overwhelm the prior as n grows.
+
+QUESTION 5: A colleague used a Beta(50, 50) prior for a brand-new product's click rate and saw 2 clicks in 10 views. Critique this choice.
+TYPE: written
+POINTS: 8
+MODEL ANSWER: Beta(50, 50) is a strong prior centred on 0.5, worth about 100 observations. With only 10 views it dominates the data, so the posterior mean stays near 0.47 even though the data suggest about 0.2. For a new product a weaker prior, such as Beta(1, 1) or one based on similar products, would let the data speak.
+RUBRIC: 3 points: recognises the prior is strong and centred at 0.5. 3 points: shows or explains that it swamps 10 observations. 2 points: proposes a sensible alternative.

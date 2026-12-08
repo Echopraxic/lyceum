@@ -50,6 +50,17 @@ export const payloadSchemas = {
   }),
   item_completed: z.object({ itemId: z.string().min(1) }),
   item_reopened: z.object({ itemId: z.string().min(1) }),
+  /**
+   * Where the learner left a reading. Recorded when they leave or pause it, not on
+   * every scroll. `fraction` (0 to 1 of the scroll height) works across screen sizes;
+   * `anchor` is the nearest heading above, used first when it still exists; `page` is for PDFs.
+   */
+  reading_position: z.object({
+    itemId: z.string().min(1),
+    fraction: z.number().min(0).max(1),
+    anchor: z.string().max(300).optional(),
+    page: z.number().int().positive().optional(),
+  }),
   attempt_submitted: z.object({
     attemptId: z.string().min(1),
     itemId: z.string().min(1),

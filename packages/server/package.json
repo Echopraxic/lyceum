@@ -6,7 +6,9 @@
   "dependencies": {
     "@lyceum/core": "*",
     "better-sqlite3": "^13.2.0",
-    "mammoth": "^1.13.1"
+    "mammoth": "^1.13.1",
+    "fastify": "^5.12.8",
+    "chokidar": "^6.0.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

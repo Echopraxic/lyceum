@@ -78,3 +78,32 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 
 - **Run tests with `npm test`, not `npx vitest`.** On Windows, a working directory spelled with a lowercase drive letter (`c:\...`, as VS Code terminals open it) makes Vitest load two copies of itself, and every suite fails with "failed to find the current suite" or "Cannot read properties of undefined (reading 'config')". `scripts/vitest.mjs` starts Vitest from the uppercase spelling. Vitest's on-disk module cache (`fsModuleCache`) is also off; the suite takes about 2 seconds without it.
 - `npm run fixtures:docx` regenerates the Word-damaged .docx copies of the sample. `node scripts/strip-docx-metadata.ts <folder>` blanks author names in hand-made .docx files before they are committed.
+
+## Milestone 2 (2026-12-08)
+
+### Learner's answers
+
+- **Look: "classic library".** Source Serif 4 for reading text and headings, Inter for the interface, a deep green accent (#2F5D50) on a warm off-white page (#FBF9F4). Dark mode follows the system setting.
+- **Reading position is synced** between devices, through a new event (below).
+- **Completion is a "Mark complete" button only**; scrolling to the end does not complete a reading. "Mark as not done" records `item_reopened`.
+- **Next up** shows, for each course, the first unfinished item in course order. Pacing replaces this in M4.
+- **Navigation**: a collapsible course outline beside the reading (an overlay under 900 px), plus previous/next links.
+- **Homework and tests are hidden until M3.** Course pages, progress and Next up count readings only.
+
+### Reading
+
+- **New event `reading_position`** `{ itemId, fraction 0–1, anchor?, page? }`; the latest by (at, id) wins. It is recorded when scrolling has stopped for 10 seconds and moved at least 3%, when the page is hidden, and when the learner leaves the reading. A position at the very top is not recorded. PDFs record the page (after 4 seconds on a page). The guide's event table doesn't list it; it follows the same append-only rule.
+- **Restoring**: by fraction of the page. The `anchor` is the heading above the position; if the fraction now lands under a different heading (the file was edited) and that heading still exists, the reader goes to the heading instead. Readings already marked done open at the top. A note offers "Back to the top".
+- **Math**: `$$…$$` is display math, `$…$` inline. To keep "$5 and $10" as text, Pandoc's rule applies: an opening `$` must be followed by a non-space; a closing `$` must follow a non-space and not be followed by a digit. `\$` is a literal dollar sign. (`splitMath` in core.)
+- **Word readings without Lyceum labels** are shown in Word's layout: the server converts the .docx to HTML with mammoth (`GET /api/files/:course/:file?format=html`), and the browser sanitises it with DOMPurify. Styles, classes, ids, forms, frames and SVG are removed; images are kept only when embedded (`data:image/…`); links open in a new tab. If that fails, the parsed text is shown with a notice. Templated .docx readings use the same renderer as .txt.
+- **PDFs** show one page at a time on a canvas (pdf.js), with previous/next page, a page box, zoom steps and "Fit width" (the default).
+- **Sources** are shown with "Listed by the course author. Lyceum has not checked them." Only `http(s)` links become links.
+- **Text size** (90–140%) and whether the outline is open are kept per device in the browser, not as events: they are display preferences, not progress.
+
+### Server and sync
+
+- **Course changes reach open pages by polling.** Each sync reply includes every course's version (a hash of the parser version and each file's name, size and modified time). The app syncs every 3 seconds while visible, on focus, when the network returns and after each event, and refetches a course whose version changed. This is how a dropped-in folder appears without a restart. No WebSocket.
+- **The server is bundled with esbuild** to `packages/server/dist/main.js` (core imports have no file extensions, so Node can't run the TypeScript sources directly). Fastify, chokidar, better-sqlite3, mammoth and zod stay external. `npm start` rebuilds the server or web app when any source file is newer than the build.
+- **Backups**: once per local day, `data/backups/progress-YYYY-MM-DD.db` via SQLite's online backup; the newest 14 are kept.
+- **Security**: the server listens on 127.0.0.1 only and refuses requests whose Host or Origin isn't this server (extra names through `LYCEUM_HOSTS` / `LYCEUM_ORIGINS`, for the M6 phone setup). Files are served only if they are in the course's file list and resolve inside the course folder.
+- **Environment overrides** (used by the e2e tests): `LYCEUM_PORT`, `LYCEUM_COURSES`, `LYCEUM_DATA`, `LYCEUM_WEB`.

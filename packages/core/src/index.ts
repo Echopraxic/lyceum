@@ -10,3 +10,5 @@ export * from './course';
 export * from './events';
 export * from './reducer';
 export * from './wrapper';
+export * from './progress';
+export * from './math';

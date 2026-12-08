@@ -8,11 +8,12 @@ A single-learner learning platform that runs on one computer, with an offline ph
 ```sh
 npm install                 # install all workspaces (Node >= 22.18)
 npm test                    # run all Vitest suites; use this, not `npx vitest` (Windows drive-letter issue, see DECISIONS.md)
-npm run typecheck           # tsc --noEmit for core and server
+npm run typecheck           # tsc --noEmit for core, server and web
 npm run fixtures:docx       # regenerate fixtures/sample-course-docx from the .txt sample
 node scripts/strip-docx-metadata.ts <folder>   # blank author names in .docx before committing
-npm start                   # (from M2) build if needed, start http://localhost:8420, open the browser
-npm run test:e2e            # (from M2) Playwright
+npm start                   # build if needed, start http://localhost:8420, open the browser
+npm run build               # build the web app (Vite) and bundle the server (esbuild)
+npm run test:e2e            # Playwright: builds, then tests e2e/ against temporary folders; screenshots in test-results/screens
 ```
 
 Workspaces: `packages/core` (pure logic), `packages/server` (Node, Fastify, SQLite), `packages/web` (React, Vite, PWA).
@@ -30,7 +31,10 @@ Do not add these or lay groundwork for them: accounts, sharing, hosting, AI API 
 ## Layout
 
 - `packages/core/src`: `text` (normalizing, typography folding, hashing), `number`, `tokenize` (labels, markdown stripping, CODE blocks), `plan`, `assessment`, `reading`, `serialize`, `course` (file resolution, building a course), `events` (zod schemas), `reducer`.
-- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store).
+- `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $ splitting).
+- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `backup`, `main`.
+- `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `app-state`, `router`, `use-position`, `screens/`, `components/`, `styles.css`.
+- `e2e/`: Playwright tests, including the M2 "done when" checks.
 - `fixtures/sample-course/intro-bayes`: the sample course in .txt; `fixtures/sample-course-docx`: generated Word-damaged copies; `fixtures/sample-course-word` and `-gdocs`: copies saved by the real apps (tested when present).
 - A test in `packages/server/src/core-purity.test.ts` fails if core gains file, network, DOM, clock or random access.
 

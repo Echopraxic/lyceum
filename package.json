@@ -13,11 +13,16 @@
   "scripts": {
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/server --noEmit",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/start.mjs",
+    "test:e2e": "playwright test",
     "fixtures:docx": "node scripts/make-docx-fixtures.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "docx": "^9.16.2",
+    "esbuild": "^0.28.2",
     "jszip": "^3.10.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

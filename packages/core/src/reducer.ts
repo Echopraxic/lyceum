@@ -32,6 +32,13 @@ export interface Pace {
   minutesPerDay: number;
 }
 
+export interface ReadingPosition {
+  fraction: number;
+  anchor: string | null;
+  page: number | null;
+  at: string;
+}
+
 export interface CourseState {
   courseId: string;
   /** Pace settings; null until the course is started. */
@@ -39,6 +46,8 @@ export interface CourseState {
   baseline: Baseline | null;
   /** Item ID -> done. Only items with events appear. */
   completed: Record<string, boolean>;
+  /** Item ID -> where the learner left it (latest event wins). */
+  positions: Record<string, ReadingPosition>;
   /** In event order (by at, then id). */
   attempts: Attempt[];
   /** attemptId -> question number -> latest grade. */
@@ -72,7 +81,7 @@ export function correctionKey(itemId: string, question: number, hash: string): s
 }
 
 function emptyCourse(courseId: string): CourseState {
-  return { courseId, pace: null, baseline: null, completed: {}, attempts: [], writtenGrades: {}, corrections: {}, archived: false };
+  return { courseId, pace: null, baseline: null, completed: {}, positions: {}, attempts: [], writtenGrades: {}, corrections: {}, archived: false };
 }
 
 /**
@@ -113,6 +122,9 @@ export function reduce(events: readonly EventEnvelope[]): State {
         break;
       case 'item_reopened':
         c.completed[e.payload.itemId] = false;
+        break;
+      case 'reading_position':
+        c.positions[e.payload.itemId] = { fraction: e.payload.fraction, anchor: e.payload.anchor ?? null, page: e.payload.page ?? null, at: e.at };
         break;
       case 'attempt_submitted':
         if (seenAttempts.has(e.payload.attemptId)) break;

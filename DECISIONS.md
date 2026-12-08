@@ -172,3 +172,16 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 ### A fix to milestone 2
 
 - The page no longer uses `scroll-padding-top`. It made focusing a link in the sticky header scroll the page, which lost the reader's place and saved the wrong position. Content uses `scroll-margin-top` instead.
+
+## Milestone 5 (2026-12-08)
+
+### Learner's answers
+
+- **Pasting is in two places**: an Add course page for new courses, and a paste action on each course page that already knows the course.
+- **A new course's folder name** is filled in from its title and can be changed in the preview, before anything is saved.
+- **A pasted test that an existing Word or Markdown file would hide** is saved as `<name>.reviewed.txt`, only if it has no errors. The existing file is not touched.
+- **Sources are checked at import time**: DOIs are looked up on Crossref during the paste preview. Files dropped into a folder are checked when the reading is opened.
+- **Real-course check**: the learner supplies ChatGPT replies in `courses/` (git-ignored). They are never committed.
+- **Bold or highlighted options on the review screen** are labelled "suggested" but not selected; the learner picks every answer.
+- **Outside material in readings** (learner's choice, 2026-12-08): COURSE_PROMPT.md now asks each reading to assign the best free lectures, chapters or papers, as a `HEADING: Outside material` section, in addition to the self-contained text, with their time counted in MINUTES. Existing courses are not changed.
+- **Answer patterns** (2026-12-08): in the courses written so far, the correct choice was the longest option in 84 to 89% of questions, and most "select all" questions had three correct answers out of four. COURSE_PROMPT.md now asks for options of similar length and a varied number of correct answers. A local check enforces this for the Quant Trading Academy; the two earlier courses still show the pattern and are unchanged.

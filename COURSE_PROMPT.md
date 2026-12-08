@@ -21,9 +21,10 @@ HOW TO WORK
 QUALITY
 - Build each module around one goal. Every homework and test question must check that goal, using material from the reading.
 - Readings: 1,200 to 2,000 words that teach, with worked examples and common mistakes. Not an outline. If this is too long for one reply, split it into two readings in the plan.
+- Outside material: each reading also assigns the best free lectures, textbook chapters or papers on its topic, in addition to the reading itself, never instead of it. Name the exact lectures, chapters or sections and the time each takes, and count that time in the reading's MINUTES.
 - Homework: 5 to 8 questions. Tests: 10 to 15. Final: 20 to 25, covering all modules. At least half must require applying or analyzing, not recalling. Use new examples in tests, not ones from the reading or homework.
 - Include at least one written question in each homework and test.
-- Wrong options must reflect real misunderstandings. Vary which letter is correct.
+- Wrong options must reflect real misunderstandings. Vary which letter is correct. Keep options of similar length and detail: the correct one must not be the longest or most qualified as a rule. In "select all" questions, vary how many options are correct.
 - Work out every answer step by step before writing it, and check it again after.
 - Use current research. Search the web if you can. Cite only sources you are sure exist; never invent a title, author or DOI. If you cannot confirm a link, write LINK: not available. Say where experts disagree.
 
@@ -70,6 +71,9 @@ FILE END
 READING
 
 FILE START: m1-reading
+HEADING: Outside material
+One line per resource: what to watch or read (exact lectures, chapters or sections) and how long it takes.
+
 HEADING: section title
 Paragraphs of text.
 

@@ -147,3 +147,12 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **The prompt** includes each answered, not-removed written question with its text, MAX, RUBRIC, MODEL ANSWER and the answer between ANSWER START and ANSWER END, then the reply format from the guide.
 - **Reading the reply**: only the last ATTEMPT block counts (so pasting the prompt along with the reply works); code fences, bold labels and chatter are ignored; `SCORE: 7/10` reads 7; FEEDBACK may run over several lines. A missing or wrong attempt code rejects the reply. Out-of-range scores and questions that aren't written questions in the attempt are listed as errors, and the rest can still be saved after the learner confirms them. A question graded twice uses the last.
 - The prompt is also shown in a selectable box, because copying needs a secure context (the phone over plain http in M6 may block it).
+
+## Milestone 4 (2026-12-08)
+
+### Learner's answers
+
+- **Setting a pace is optional**: a "Set a pace" button on the course page. Without a pace everything works as before and no dates are shown.
+- **Next up shows today's plan** for a paced course: overdue items and what the schedule puts on today. On a day with nothing planned it shows the next item with its date.
+- **Show the combined load**: the pace form and Next up say how many minutes are planned across courses. Nothing changes automatically.
+- **Items already done are skipped** when the schedule and baseline are made.

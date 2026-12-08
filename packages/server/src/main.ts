@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { scheduleBackups } from './backup';
+import { SourceChecker } from './crossref';
 import { CourseLibrary } from './library';
 import { EventStore } from './store';
 
@@ -29,7 +30,9 @@ async function main() {
   const library = new CourseLibrary(coursesDir);
   await library.start(true);
   const stopBackups = scheduleBackups(store, join(dataDir, 'backups'), (m) => console.log(m));
-  const app = buildApp({ store, library, webDir, port, extraHosts, extraOrigins });
+  const sourceChecker = new SourceChecker({ baseUrl: process.env.LYCEUM_CROSSREF || undefined });
+  const coursePromptPath = join(root, 'COURSE_PROMPT.md');
+  const app = buildApp({ store, library, webDir, port, extraHosts, extraOrigins, coursePromptPath, sourceChecker });
 
   const shutdown = async () => {
     stopBackups();

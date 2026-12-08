@@ -1,0 +1,90 @@
+Great — let’s build your course! I’ll send one file per reply. Here’s the plan first.
+
+```
+FILE START: course-plan
+COURSE: Reading Research Papers
+DESCRIPTION: Read an empirical paper critically, from abstract to robustness checks.
+LEVEL: Beginner
+WEIGHTS: homework 40, tests 40, final 20
+
+MODULE 1: Anatomy of a paper
+GOAL: Find the claim, the evidence and the main threat to validity in a paper.
+
+ITEM: m1-reading
+TITLE: How a paper makes its case
+TYPE: reading
+MINUTES: 40
+FILE: m1-reading
+
+ITEM: m1-test
+TITLE: Module 1 test
+TYPE: test
+MINUTES: 20
+FILE: m1-test
+
+MODULE 2: Statistics in papers
+GOAL: Interpret p-values and effect sizes correctly.
+
+ITEM: m2-reading
+TITLE: What the numbers mean
+TYPE: reading
+MINUTES: 40
+FILE: m2-reading
+FILE END
+```
+
+Reply **NEXT** when you’re ready for the first reading.
+
+NEXT
+
+Here’s module 1’s reading:
+
+**FILE START: m1-reading**
+HEADING: The claim
+Every empirical paper makes a claim and offers evidence for it. Start with the abstract: it states the question, the method, the main result and why it matters.
+HEADING: The evidence
+Look for the main table or figure. Ask what was compared with what, and whether the comparison is fair.
+SOURCE: Why Most Published Research Findings Are False
+AUTHORS: John P. A. Ioannidis
+YEAR: 2005
+LINK: https://doi.org/10.1371/journal.pmed.0020124
+SOURCE: A made-up paper that does not exist
+AUTHORS: Nobody
+YEAR: 2024
+LINK: https://doi.org/10.9999/fake.2024.001
+**FILE END**
+
+And the test:
+
+FILE START: m1-test
+TEST: Module 1 test
+
+QUESTION 1: Where does a paper first state its main result?
+TYPE: choice
+POINTS: 1
+OPTION A: In the references
+OPTION B: In the abstract
+OPTION C: In the acknowledgements
+ANSWER: B
+EXPLANATION: The abstract summarises the question, method and main result.
+
+QUESTION 2: “A fair comparison” means the groups differ only in the thing being studied.
+TYPE: truefalse
+POINTS: 1
+ANSWER: true
+EXPLANATION: Otherwise another difference could explain the result.
+
+QUESTION 3: In two or three sentences, explain why you should look at the main table before the discussion section.
+TYPE: written
+POINTS: 3
+MODEL ANSWER: The table shows what was actually found, with its uncertainty. The discussion is the authors’ interpretation, which can overstate the result.
+RUBRIC: 2 points: says the table holds the evidence itself. 1 point: says the discussion is interpretation that may overstate.
+FILE END
+
+Reply NEXT for module 2.
+
+NEXT
+
+FILE START: m2-reading
+HEADING: P-values
+A p-value is the probability of data at least as extreme as what was observed, if the null hypothesis were true. It is not the probability that the null is

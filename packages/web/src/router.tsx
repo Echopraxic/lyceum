@@ -30,6 +30,8 @@ export type Route =
   | { name: 'course'; courseId: string; view: 'items' | 'grades' }
   | { name: 'item'; courseId: string; itemId: string }
   | { name: 'attempt'; courseId: string; itemId: string; attemptId: string }
+  | { name: 'add'; courseId: string | null }
+  | { name: 'review'; courseId: string; itemId: string }
   | { name: 'not-found' };
 
 export function matchRoute(full: string): Route {
@@ -43,6 +45,8 @@ export function matchRoute(full: string): Route {
     }
   });
   if (parts.length === 0) return { name: 'dashboard' };
+  if (parts[0] === 'add' && parts.length === 1) return { name: 'add', courseId: new URLSearchParams(search).get('course') || null };
+  if (parts[0] === 'course' && parts.length === 4 && parts[3] === 'review') return { name: 'review', courseId: parts[1]!, itemId: parts[2]! };
   if (parts[0] === 'course' && parts.length === 2) return { name: 'course', courseId: parts[1]!, view };
   if (parts[0] === 'course' && parts.length === 3) return { name: 'item', courseId: parts[1]!, itemId: parts[2]! };
   if (parts[0] === 'course' && parts.length === 5 && parts[3] === 'attempt')
@@ -55,6 +59,9 @@ export const itemPath = (courseId: string, itemId: string) => `${coursePath(cour
 export const gradesPath = (courseId: string) => `${coursePath(courseId)}?view=grades`;
 export const attemptPath = (courseId: string, itemId: string, attemptId: string) =>
   `${itemPath(courseId, itemId)}/attempt/${encodeURIComponent(attemptId)}`;
+
+export const addPath = (courseId?: string) => (courseId ? `/add?course=${encodeURIComponent(courseId)}` : '/add');
+export const reviewPath = (courseId: string, itemId: string) => `${itemPath(courseId, itemId)}/review`;
 
 export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {

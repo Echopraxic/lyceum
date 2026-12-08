@@ -1,0 +1,23 @@
+COURSE: Messy tests
+DESCRIPTION: Three tests saved from Word the way teachers write them, for checking the review screen.
+WEIGHTS: homework 0, tests 100, final 0
+
+MODULE 1: Review screen checks
+
+ITEM: auto-numbered
+TITLE: Quiz with automatic numbering
+TYPE: test
+MINUTES: 10
+FILE: auto-numbered
+
+ITEM: answer-key
+TITLE: Review with an answer key at the end
+TYPE: test
+MINUTES: 10
+FILE: answer-key
+
+ITEM: no-answers
+TITLE: Practice questions without answers
+TYPE: test
+MINUTES: 10
+FILE: no-answers

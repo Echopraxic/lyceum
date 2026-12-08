@@ -6,7 +6,7 @@ import { discardDraft, isBlankAnswer, loadDraft, reconcileDraft, saveAnswers, st
 import { typeLabel } from '../items';
 import { MathText, Rich } from '../components/RichText';
 import { Loading, Notice } from '../components/States';
-import { Link, attemptPath, coursePath, navigate } from '../router';
+import { Link, attemptPath, coursePath, navigate, reviewPath } from '../router';
 import { issueText } from './CoursePage';
 
 type Client = ReturnType<typeof useApp>['client'];
@@ -207,7 +207,14 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
           ) : (
             <p>No questions could be read from it.</p>
           )}
-          <p>Fix the file in the course folder; this page updates by itself.</p>
+          <p>Fix the file in the course folder (this page updates by itself), or turn it into a working test on the review screen.</p>
+          {item.fileName && (
+            <p>
+              <Link className="button" href={reviewPath(course.id, item.id)}>
+                Review this test
+              </Link>
+            </p>
+          )}
         </Notice>
       </main>
     );
@@ -229,6 +236,13 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
     return (
       <main id="main" className="page page-narrow">
         {head}
+        {item.originalNewer && (
+          <Notice kind="warn" title="The original file was changed after this test was reviewed.">
+            <p>
+              The test below is the reviewed copy. <Link href={reviewPath(course.id, item.id)}>Review it again</Link> to pick up the changes.
+            </p>
+          </Notice>
+        )}
         <div className="card test-intro">
           <dl className="facts">
             <div>
@@ -251,6 +265,11 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
           </button>
         </div>
         <AttemptHistory course={course} item={item} grade={grade} />
+        {item.originalFile && (
+          <p className="meta reviewed-note">
+            Reviewed from <code>{item.originalFile}</code>. <Link href={reviewPath(course.id, item.id)}>Open the review screen</Link>
+          </p>
+        )}
       </main>
     );
   }

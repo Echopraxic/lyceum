@@ -10,6 +10,7 @@ npm install                 # install all workspaces (Node >= 22.18)
 npm test                    # run all Vitest suites; use this, not `npx vitest` (Windows drive-letter issue, see DECISIONS.md)
 npm run typecheck           # tsc --noEmit for core, server and web
 npm run fixtures:docx       # regenerate fixtures/sample-course-docx from the .txt sample
+node scripts/make-review-fixtures.ts   # regenerate fixtures/messy-tests, then strip their metadata
 node scripts/strip-docx-metadata.ts <folder>   # blank author names in .docx before committing
 npm start                   # build if needed, start http://localhost:8420, open the browser
 npm run build               # build the web app (Vite) and bundle the server (esbuild)
@@ -31,11 +32,11 @@ Do not add these or lay groundwork for them: accounts, sharing, hosting, AI API 
 ## Layout
 
 - `packages/core/src`: `text` (normalizing, typography folding, hashing), `number`, `tokenize` (labels, markdown stripping, CODE blocks), `plan`, `assessment`, `reading`, `serialize`, `course` (file resolution, building a course), `events` (zod schemas), `reducer`.
-- `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $$ splitting), `rich` (CODE blocks in question text), `grading` (scoring, corrections), `grades` (item and course grades, letters), `written` (grading prompt and reply parser), `pace` (schedule, status, suggestions, today's plan).
-- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `backup`, `main`.
+- `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $$ splitting), `rich` (CODE blocks in question text), `grading` (scoring, corrections), `grades` (item and course grades, letters), `written` (grading prompt and reply parser), `pace` (schedule, status, suggestions, today's plan)., `import` (planning a paste), `sources` (DOIs, title matching), `review` (guessing questions, review cards, LLM prompt).
+- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `importer` (the only code that writes into courses/), `review`, `crossref`, `backup`, `main`.
 - `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `drafts` (test answers in progress), `dates` and `use-today` (local calendar), `app-state`, `router`, `use-position`, `screens/`, `components/`, `styles.css`.
 - `e2e/`: Playwright tests, including the M2 and M3 "done when" checks and the pacing flows (fixed clock).
-- `fixtures/sample-course/intro-bayes`: the sample course in .txt; `fixtures/sample-course-docx`: generated Word-damaged copies; `fixtures/sample-course-word` and `-gdocs`: copies saved by the real apps (tested when present).
+- `fixtures/sample-course/intro-bayes`: the sample course in .txt; `fixtures/sample-course-docx`: generated Word-damaged copies; `fixtures/sample-course-word` and `-gdocs`: copies saved by the real apps (tested when present). `fixtures/messy-tests`: three messy Word tests for the review screen; `fixtures/chat-replies`: a hand-made chat reply for paste import.
 - A test in `packages/server/src/core-purity.test.ts` fails if core gains file, network, DOM, clock or random access.
 
 ## Working rules

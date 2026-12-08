@@ -4,8 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import mammoth from 'mammoth';
 import { extensionOf } from '@lyceum/core';
+import { SourceChecker } from './crossref';
 import { MAX_FILE_BYTES } from './files';
+import { HttpError, planRequest, saveImport, type ImportRequest, type SaveRequest } from './importer';
 import type { CourseLibrary } from './library';
+import { loadReview, saveReview } from './review';
 import { SYNC_BATCH, type EventStore } from './store';
 
 export interface AppOptions {
@@ -19,7 +22,14 @@ export interface AppOptions {
   /** Extra full origins allowed, e.g. the Vite dev server. */
   extraOrigins?: string[];
   logger?: boolean;
+  /** COURSE_PROMPT.md, served by the "Get course prompt" button. */
+  coursePromptPath?: string;
+  sourceChecker?: SourceChecker;
+  /** The clock, for .replaced/ timestamps (tests fix it). */
+  now?: () => Date;
 }
+
+const MAX_PASTE_CHARS = 5_000_000;
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -119,6 +129,79 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     reply.header('x-content-type-options', 'nosniff');
     reply.header('content-disposition', 'inline');
     return reply.send(createReadStream(path));
+  });
+
+  const checker = opts.sourceChecker ?? new SourceChecker();
+  const now = opts.now ?? (() => new Date());
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message });
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status && status >= 400 && status < 500) return reply.code(status).send({ error: (err as Error).message });
+    app.log.error(err);
+    return reply.code(500).send({ error: 'Something went wrong on the server.' });
+  });
+
+  const pasteBody = (body: unknown): ImportRequest & Partial<SaveRequest> => {
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (typeof b.text !== 'string') throw new HttpError(400, 'Expected { text }.');
+    if (b.text.length > MAX_PASTE_CHARS) throw new HttpError(413, 'The pasted text is too long.');
+    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+    return { text: b.text, courseId: str(b.courseId), folderName: str(b.folderName), version: str(b.version) ?? '', confirmReplace: b.confirmReplace === true };
+  };
+
+  app.post('/api/import/preview', async (req) => {
+    const plan = await planRequest(library, pasteBody(req.body));
+    const p = plan.preview;
+    const targets = new Set(p.files.map((f) => f.target).filter(Boolean));
+    const sources = (p.course?.items ?? [])
+      .filter((it) => it.fileName && targets.has(it.fileName) && it.reading)
+      .flatMap((it) => it.reading!.sources.map((s) => ({ file: it.fileName!, title: s.title, authors: s.authors, year: s.year, link: s.link })));
+    const results = await checker.check(sources);
+    return {
+      files: p.files.map(({ text: _t, ...f }) => f),
+      courseTitle: p.courseTitle,
+      suggestedId: p.suggestedId,
+      courseId: plan.courseId,
+      isNew: plan.isNew,
+      folderProblem: plan.folderProblem,
+      needsCourse: p.needsCourse,
+      problems: p.problems,
+      version: plan.version,
+      itemCount: p.course?.items.length ?? 0,
+      sources: sources.map((s, i) => ({ ...s, ...results[i] })),
+    };
+  });
+
+  app.post('/api/import/save', async (req) => {
+    const body = pasteBody(req.body);
+    return saveImport(library, { ...body, version: body.version ?? '' }, now());
+  });
+
+  app.post('/api/sources/check', async (req) => {
+    const list = (req.body as { sources?: unknown } | null)?.sources;
+    if (!Array.isArray(list)) throw new HttpError(400, 'Expected { sources: [] }.');
+    const sources = list.map((s) => ({ title: String((s as { title?: unknown })?.title ?? ''), link: String((s as { link?: unknown })?.link ?? '') }));
+    return { results: await checker.check(sources) };
+  });
+
+  app.get('/api/review/:id/:item', async (req) => {
+    const { id, item } = req.params as { id: string; item: string };
+    return loadReview(library, id, item);
+  });
+
+  app.post('/api/review/:id/:item', async (req) => {
+    const { id, item } = req.params as { id: string; item: string };
+    return saveReview(library, id, item, (req.body as { text?: unknown } | null)?.text, now());
+  });
+
+  app.get('/api/course-prompt', async (_req, reply) => {
+    if (!opts.coursePromptPath || !existsSync(opts.coursePromptPath)) return reply.code(404).send({ error: 'COURSE_PROMPT.md was not found.' });
+    const raw = (await readFile(opts.coursePromptPath, 'utf8')).replace(/\r\n?/g, '\n');
+    // Only the part below the first "---" line is meant to be pasted into a chat.
+    const at = raw.search(/^---\s*$/m);
+    const text = at >= 0 ? raw.slice(at).replace(/^---\s*\n/, '') : raw;
+    return { text: text.trim() + '\n' };
   });
 
   app.all('/api/*', async (_req, reply) => reply.code(404).send({ error: 'Unknown API route.' }));

@@ -20,6 +20,8 @@ export function copySample(coursesDir: string, name = 'intro-bayes') {
   cpSync(SAMPLE, join(coursesDir, name), { recursive: true });
 }
 
+export const MESSY = join(ROOT, 'fixtures', 'messy-tests');
+
 let nextPort = 8460;
 
 export class Server {
@@ -29,6 +31,7 @@ export class Server {
     readonly courses: string,
     readonly data: string,
     port?: number,
+    readonly env: Record<string, string> = {},
   ) {
     this.port = port ?? nextPort++;
   }
@@ -37,7 +40,8 @@ export class Server {
   }
   async start() {
     this.child = spawn(process.execPath, [join(ROOT, 'packages/server/dist/main.js')], {
-      env: { ...process.env, LYCEUM_PORT: String(this.port), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data },
+      // Crossref is never contacted from tests: an unreachable address unless a test brings its own stub.
+      env: { ...process.env, LYCEUM_CROSSREF: 'http://127.0.0.1:9', LYCEUM_PORT: String(this.port), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data, ...this.env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';

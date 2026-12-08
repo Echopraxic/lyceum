@@ -85,3 +85,19 @@ ITEM: untyped`;
     expect(c.planIssues[0]!.message).toMatch(/no course-plan/);
   });
 });
+
+describe('buildCourse: reviewed copies', () => {
+  const plan = 'COURSE: C\nMODULE 1: M\nITEM: t\nTYPE: test';
+  const good = 'TEST: T\nQUESTION 1: q\nTYPE: truefalse\nANSWER: true';
+  it('names the original and notices when it was edited after the review', () => {
+    const build = (orig: number, rev: number) =>
+      buildCourse('c', [
+        { name: 'course-plan.txt', text: plan },
+        { name: 't.docx', text: 'messy', modified: orig },
+        { name: 't.reviewed.txt', text: good, modified: rev },
+      ]).items[0]!;
+    expect(build(1000, 2000)).toMatchObject({ status: 'ready', fileName: 't.reviewed.txt', originalFile: 't.docx' });
+    expect(build(1000, 2000).originalNewer).toBeUndefined();
+    expect(build(3000, 2000).originalNewer).toBe(true);
+  });
+});

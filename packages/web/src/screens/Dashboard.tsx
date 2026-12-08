@@ -7,7 +7,7 @@ import { StatusBadge } from '../components/PacePanel';
 import { formatDay, toLocalDate } from '../dates';
 import { useToday } from '../use-today';
 import { EmptyState, Loading, Notice, ProgressBar } from '../components/States';
-import { Link, coursePath } from '../router';
+import { Link, addPath, coursePath } from '../router';
 
 function useCoursesDir(): string | null {
   const [dir, setDir] = useState<string | null>(null);
@@ -49,7 +49,12 @@ export function Dashboard() {
         </Notice>
       ) : (
         <EmptyState title="No courses yet">
-          <p>Put a course folder in the courses folder and it will appear here within a few seconds.</p>
+          <p>
+            <Link className="button" href={addPath()}>
+              Add a course
+            </Link>
+          </p>
+          <p>Paste a course from a chat assistant, or put a course folder in the courses folder and it will appear here within a few seconds.</p>
           {dir && (
             <p>
               Courses folder:

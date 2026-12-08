@@ -18,7 +18,7 @@ export async function buildServer() {
     target: 'node22',
     sourcemap: true,
     // Native and heavy dependencies stay in node_modules; core is bundled in.
-    external: ['fastify', 'chokidar', 'better-sqlite3', 'mammoth', 'zod'],
+    external: ['fastify', 'chokidar', 'better-sqlite3', 'mammoth', 'jszip', 'zod'],
     logLevel: 'warning',
   });
 }

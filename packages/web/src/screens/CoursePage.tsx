@@ -18,7 +18,7 @@ import { useApp } from '../app-state';
 import { PacePanel } from '../components/PacePanel';
 import { Loading, Notice, ProgressBar } from '../components/States';
 import { isAssessment, isTracked, itemProblem, typeLabel } from '../items';
-import { Link, attemptPath, coursePath, gradesPath, itemPath } from '../router';
+import { Link, addPath, attemptPath, coursePath, gradesPath, itemPath } from '../router';
 import { NotFound } from './NotFound';
 import { formatDay, toLocalDate } from '../dates';
 import { useToday } from '../use-today';
@@ -94,6 +94,9 @@ export function CoursePage({ courseId, view }: { courseId: string; view: 'items'
             </p>
           )}
           <ProgressBar done={p.done} total={p.total} noun="item" />
+          <Link className="button button-secondary course-paste" href={addPath(course.id)}>
+            Paste files
+          </Link>
         </div>
       </div>
 

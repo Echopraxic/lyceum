@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { extensionOf, isDone, type Course, type CourseItem, type CourseState } from '@lyceum/core';
+import { extensionOf, isDone, type Course, type CourseItem, type CourseState, type Source } from '@lyceum/core';
+import { api, SOURCE_LABELS, type SourceStatus } from '../api';
 import { useApp } from '../app-state';
 import { isTracked, typeLabel } from '../items';
 import { TestPage } from './TestPage';
@@ -110,20 +111,42 @@ function Blocks({ item }: { item: CourseItem }) {
   );
 }
 
+/** Crossref results for a reading's sources; every source is "not checked" until the server answers. */
+function useSourceCheck(sources: readonly Source[]): (SourceStatus | null)[] {
+  const [results, setResults] = useState<(SourceStatus | null)[]>(() => sources.map(() => null));
+  const key = sources.map((s) => `${s.title}|${s.link}`).join(' ~ ');
+  useEffect(() => {
+    if (!sources.length) return;
+    let alive = true;
+    api<{ results: { status: SourceStatus }[] }>('/api/sources/check', { sources: sources.map((s) => ({ title: s.title, link: s.link })) })
+      .then((r) => alive && setResults(r.results.map((x) => x.status)))
+      .catch(() => alive && setResults(sources.map(() => 'not-checked')));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return results;
+}
+
 function Sources({ item }: { item: CourseItem }) {
   const sources = item.reading?.sources ?? [];
+  const checks = useSourceCheck(sources);
   if (!sources.length) return null;
   return (
     <section className="sources" aria-labelledby="sources-title">
       <h2 className="section-title" id="sources-title">
         Sources
       </h2>
-      <p className="source-note">Listed by the course author. Lyceum has not checked them.</p>
+      <p className="source-note">Listed by the course author. Lyceum looks up DOIs on Crossref; a source that is not found or not checked has not been verified.</p>
       <ol>
         {sources.map((s, i) => {
           const link = /^https?:\/\//i.test(s.link) ? s.link : null;
           return (
             <li key={i}>
+              <span className="source-check" data-status={checks[i] ?? 'checking'}>
+                {checks[i] ? SOURCE_LABELS[checks[i]!] : 'Checking…'}
+              </span>{' '}
               <span className="source-title">{s.title}</span>
               {(s.authors || s.year) && <span>. {[s.authors, s.year && `(${s.year})`].filter(Boolean).join(' ')}</span>}
               {link && (

@@ -20,7 +20,7 @@ export function syncText(s: SyncStatus, now: number): { state: string; text: str
   return { state: 'pending', text: 'Connecting…' };
 }
 
-export function Header({ current }: { current: 'courses' | 'other' }) {
+export function Header({ current }: { current: 'courses' | 'add' | 'other' }) {
   const { status } = useApp();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -40,6 +40,9 @@ export function Header({ current }: { current: 'courses' | 'other' }) {
       <nav className="site-nav" aria-label="Main">
         <Link href="/" aria-current={current === 'courses' ? 'page' : undefined}>
           Courses
+        </Link>
+        <Link href="/add" aria-current={current === 'add' ? 'page' : undefined}>
+          Add course
         </Link>
       </nav>
       <div className="sync-status" data-state={s.state} title={status.error ?? undefined} role="status" aria-live="polite">

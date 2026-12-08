@@ -57,6 +57,8 @@ export interface CourseFile {
   text: string | null;
   /** Set by the server for files over its size limit; their text is not read. */
   tooLarge?: boolean;
+  /** Last-modified time in ms, from the server; used to spot an original edited after its review. */
+  modified?: number;
 }
 
 export type ItemStatus = 'missing' | 'ready' | 'review';
@@ -70,6 +72,10 @@ export interface CourseItem extends PlanItem {
   reading?: Reading;
   assessment?: Assessment;
   issues: Issue[];
+  /** When a reviewed copy is used: the original file it was made from, if it is still there. */
+  originalFile?: string;
+  /** True when that original was changed after the reviewed copy was saved. */
+  originalNewer?: boolean;
 }
 
 export interface Course {
@@ -119,6 +125,15 @@ function buildItem(it: PlanItem, moduleNumber: number, files: readonly CourseFil
   const fileName = resolveFile(it.file, names);
   const base: CourseItem = { ...it, moduleNumber, fileName, status: 'missing', issues: [] };
   if (!fileName) return base;
+  if (extensionOf(fileName) === REVIEWED_SUFFIX) {
+    const original = resolveFile(it.file, names.filter((n) => extensionOf(n) !== REVIEWED_SUFFIX));
+    if (original) {
+      base.originalFile = original;
+      const o = files.find((f) => f.name === original)?.modified;
+      const r = files.find((f) => f.name === fileName)?.modified;
+      if (o !== undefined && r !== undefined && o > r) base.originalNewer = true;
+    }
+  }
   const label = baseNameOf(fileName);
   const file = files.find((f) => f.name === fileName);
   const text = file?.text ?? null;

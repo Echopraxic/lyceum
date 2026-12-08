@@ -185,3 +185,28 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **Bold or highlighted options on the review screen** are labelled "suggested" but not selected; the learner picks every answer.
 - **Outside material in readings** (learner's choice, 2026-12-08): COURSE_PROMPT.md now asks each reading to assign the best free lectures, chapters or papers, as a `HEADING: Outside material` section, in addition to the self-contained text, with their time counted in MINUTES. Existing courses are not changed.
 - **Answer patterns** (2026-12-08): in the courses written so far, the correct choice was the longest option in 84 to 89% of questions, and most "select all" questions had three correct answers out of four. COURSE_PROMPT.md now asks for options of similar length and a varied number of correct answers. A local check enforces this for the Quant Trading Academy; the two earlier courses still show the pattern and are unchanged.
+
+### Paste import
+
+- **Names are hostile.** A FILE START name or folder name with a slash, `..`, a drive letter, a leading dot, `~$`, a Windows reserved name or character, a trailing dot or space, or more than 120 characters is not saved. A name may carry `.txt` or `.md`; `.docx` and `.pdf` blocks are refused.
+- **What gets saved.** Cut-off blocks (no FILE END) are listed and never saved. A name repeated in one paste uses the last copy. An identical file is left alone. A name matching an existing file in another case takes the existing spelling. A file the plan doesn't list is saved with a warning. Code-fence lines at the edges of a block are removed.
+- **Hidden files.** If a Word or Markdown file of the same name would be used instead of the pasted `.txt`: a test with no errors is saved as `<name>.reviewed.txt`; a test with errors, or a reading, is not saved, and the preview says which file is in the way.
+- **Replacing** moves the old `.txt` (and any reviewed copy made from it) to `.replaced/` with a UTC timestamp, after a tick box. The new text is written to a temporary dotfile first, so a failed write leaves the old file in place.
+- **Saving re-plans on the server** from the pasted text; file paths from the browser are never used. If the folder changed since the preview, the save is refused.
+
+### Source check
+
+- The server sends Crossref only the DOI, with a generic User-Agent and no email address. Results are cached while the server runs; a failed lookup is retried next time.
+- **Not checked** covers every link without a DOI and every network or server failure. Only a real match shows **Found**.
+- Titles match loosely: case, punctuation, accents and small words are ignored, and a missing subtitle is allowed.
+- `LYCEUM_CROSSREF` overrides the Crossref address (used by tests).
+
+### Review screen
+
+- Available for any test, homework or final from its item page: when the file needs fixing, when a reviewed copy exists, or at `/course/<id>/<item>/review`.
+- Word files are read a second way for this screen only (list levels, bold, highlight), so ordinary parsing is unchanged.
+- A saved review is reopened exactly. Only if it was hand-edited into having errors is it guessed again.
+- Saving needs a type for every question, an answer for each non-written one, and a model answer or rubric for each written one. The server parses the text again and refuses it if there is any error.
+- The reviewed copy is always `.reviewed.txt`, whatever the original's extension; an older one moves to `.replaced/`.
+- A PDF named as a test shows a message and empty cards.
+- Pasting and reviewing need the server; they don't work offline.

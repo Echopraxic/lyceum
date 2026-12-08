@@ -6,7 +6,7 @@ import { isIgnoredFileName, type Course } from '@lyceum/core';
 import { isCourseFileName, loadCourseFolder } from './files';
 
 /** Bump when parsing changes, so devices refetch courses after an app update. */
-export const PARSER_VERSION = 'm2-1';
+export const PARSER_VERSION = 'm5-1';
 
 export interface CourseEntry {
   id: string;

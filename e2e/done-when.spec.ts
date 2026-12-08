@@ -73,3 +73,23 @@ test('completion and reading position survive restarting the browser and the ser
   await fresh.close();
   await server.stop();
 });
+
+test('reaching the header by keyboard keeps your place in a reading', async ({ page }) => {
+  const dirs = tempDirs();
+  copySample(dirs.courses);
+  const server = new Server(dirs.courses, dirs.data);
+  await server.start();
+  try {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto(`${server.url}/course/intro-bayes/m2-reading`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(300);
+    await page.getByRole('link', { name: 'Courses', exact: true }).focus();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  } finally {
+    await server.stop();
+  }
+});

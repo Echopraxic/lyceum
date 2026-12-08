@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { courseGrade, courseProgress, formatGrade, nextUnfinished, type Course } from '@lyceum/core';
+import { courseGrade, courseProgress, formatGrade, paceReport, type Course } from '@lyceum/core';
 import { useApp } from '../app-state';
-import { isTracked, typeLabel } from '../items';
+import { isTracked } from '../items';
+import { NextUp } from '../components/NextUp';
+import { StatusBadge } from '../components/PacePanel';
+import { formatDay, toLocalDate } from '../dates';
+import { useToday } from '../use-today';
 import { EmptyState, Loading, Notice, ProgressBar } from '../components/States';
-import { Link, coursePath, itemPath } from '../router';
+import { Link, coursePath } from '../router';
 
 function useCoursesDir(): string | null {
   const [dir, setDir] = useState<string | null>(null);
@@ -28,6 +32,7 @@ function problemCount(course: Course): number {
 export function Dashboard() {
   const { state, courses, status } = useApp();
   const dir = useCoursesDir();
+  const today = useToday();
 
   useEffect(() => {
     document.title = 'Lyceum';
@@ -55,38 +60,9 @@ export function Dashboard() {
         </EmptyState>
       );
   } else {
-    const active = courses.filter((c) => !state.courses[c.id]?.archived);
-    const next = active
-      .map((c) => ({ course: c, item: nextUnfinished(c, state.courses[c.id], isTracked) }))
-      .filter((n) => n.item);
     body = (
       <>
-        <section className="section" aria-labelledby="next-up-title">
-          <h2 className="section-title" id="next-up-title">
-            Next up
-          </h2>
-          {next.length === 0 ? (
-            <p className="meta">Everything is done in every course.</p>
-          ) : (
-            <div className="next-up">
-              {next.map(({ course, item }) => (
-                <div className="card next-up-row" key={course.id}>
-                  <div className="next-up-text">
-                    <div className="next-up-course">{course.title}</div>
-                    <div className="next-up-title">{item!.title}</div>
-                    <div className="meta">
-                      Module {item!.moduleNumber} · {typeLabel(item!.type)} · about {item!.minutes} min
-                    </div>
-                  </div>
-                  <Link className="button" href={itemPath(course.id, item!.id)}>
-                    {state.courses[course.id]?.positions[item!.id] ? 'Continue' : item!.type === 'reading' ? 'Start' : 'Open'}
-                    <span className="visually-hidden"> {item!.title}</span>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <NextUp courses={courses} state={state} today={today} />
 
         <section className="section" aria-labelledby="courses-title">
           <h2 className="section-title" id="courses-title">
@@ -97,6 +73,7 @@ export function Dashboard() {
               const p = courseProgress(c, state.courses[c.id], isTracked);
               const g = courseGrade(c.items, state.courses[c.id], c.plan.weights).percent;
               const problems = problemCount(c);
+              const pace = paceReport(c, state.courses[c.id], today, toLocalDate);
               return (
                 <article className="card course-card" key={c.id}>
                   {c.plan.level && <div className="level">{c.plan.level}</div>}
@@ -111,6 +88,12 @@ export function Dashboard() {
                       </p>
                     )}
                     <ProgressBar done={p.done} total={p.total} noun="item" />
+                    {pace && (
+                      <p className="pace-line">
+                        <StatusBadge status={pace.status} />
+                        {pace.finish && <span className="meta">finish {formatDay(pace.finish, today)}</span>}
+                      </p>
+                    )}
                     {problems > 0 && (
                       <p className="item-status" data-kind="problem">
                         {problems} problem{problems === 1 ? '' : 's'} to fix

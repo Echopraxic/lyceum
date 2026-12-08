@@ -46,6 +46,8 @@ export interface CourseState {
   baseline: Baseline | null;
   /** Item ID -> done. Only items with events appear. */
   completed: Record<string, boolean>;
+  /** Item ID -> when it last went from not done to done. */
+  completedAt: Record<string, string>;
   /** Item ID -> where the learner left it (latest event wins). */
   positions: Record<string, ReadingPosition>;
   /** In event order (by at, then id). */
@@ -81,7 +83,7 @@ export function correctionKey(itemId: string, question: number, hash: string): s
 }
 
 function emptyCourse(courseId: string): CourseState {
-  return { courseId, pace: null, baseline: null, completed: {}, positions: {}, attempts: [], writtenGrades: {}, corrections: {}, archived: false };
+  return { courseId, pace: null, baseline: null, completed: {}, completedAt: {}, positions: {}, attempts: [], writtenGrades: {}, corrections: {}, archived: false };
 }
 
 /**
@@ -118,9 +120,11 @@ export function reduce(events: readonly EventEnvelope[]): State {
         if (e.payload.rebaseline && e.payload.baseline) c.baseline = e.payload.baseline;
         break;
       case 'item_completed':
+        if (!c.completed[e.payload.itemId]) c.completedAt[e.payload.itemId] = e.at;
         c.completed[e.payload.itemId] = true;
         break;
       case 'item_reopened':
+        delete c.completedAt[e.payload.itemId];
         c.completed[e.payload.itemId] = false;
         break;
       case 'reading_position':
@@ -138,6 +142,8 @@ export function reduce(events: readonly EventEnvelope[]): State {
           answers: e.payload.answers,
           questions: e.payload.questions,
         });
+        // A retake of a finished item doesn't move its completion date.
+        if (!c.completed[e.payload.itemId]) c.completedAt[e.payload.itemId] = e.at;
         c.completed[e.payload.itemId] = true;
         break;
       case 'written_graded':

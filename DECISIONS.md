@@ -156,3 +156,19 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **Next up shows today's plan** for a paced course: overdue items and what the schedule puts on today. On a day with nothing planned it shows the next item with its date.
 - **Show the combined load**: the pace form and Next up say how many minutes are planned across courses. Nothing changes automatically.
 - **Items already done are skipped** when the schedule and baseline are made.
+
+### Pacing rules
+
+- **Dates** are local `YYYY-MM-DD` strings; core turns them into whole day numbers, so daylight saving and time zones can't shift them. The web app derives "today" from local date parts, never from UTC, and rechecks it every minute and on focus.
+- **Work finished today comes out of today's minutes**, so completing the day's items shows "Done for today" instead of refilling the day. This needs the completion time, now kept in reduced state as `completedAt` (no new event). A retake doesn't move it.
+- **Progress inside an item isn't tracked.** The schedule is rebuilt from unfinished items (guide section 5), so partway through an item that spans several days the projected finish counts all of it again, and can read a few days late until the item is marked done.
+- **Today's plan**: "planned for <date>" items are unfinished ones whose baseline date has passed (up to 3 shown, then a count), followed by what the current schedule puts on today. With nothing listed, the next item and its due date.
+- **Status** compares calendar days between projected and baseline finish: within 2 either way is on track.
+- **Suggestions** when behind: the smallest minutes (steps of 5, at most double) and/or one added weekday (the one finishing earliest) that reach the baseline date, plus "keep my pace and move the finish date" (`pace_changed` with `rebaseline`).
+- **Change pace** keeps the baseline unless "make the new finish date my target" is ticked. The start date can only be changed before it arrives, which records a new `course_started`.
+- **Items added to a plan after the baseline** have no target date; they push the projected finish later and so can show as behind. Items with a missing file are still scheduled.
+- There is no "stop pacing"; the guide doesn't ask for it.
+
+### A fix to milestone 2
+
+- The page no longer uses `scroll-padding-top`. It made focusing a link in the sticky header scroll the page, which lost the reader's place and saved the wrong position. Content uses `scroll-margin-top` instead.

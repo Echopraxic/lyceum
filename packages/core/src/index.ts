@@ -16,3 +16,4 @@ export * from './grading';
 export * from './grades';
 export * from './written';
 export * from './rich';
+export * from './pace';

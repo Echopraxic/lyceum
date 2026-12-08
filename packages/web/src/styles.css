@@ -60,7 +60,14 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+/*
+ * Keep scrolled-to content clear of the sticky header. This is set on the content, not as
+ * scroll-padding on the page: that made focusing a header link scroll the page, losing the place.
+ */
+main :is(a, button, input, textarea, select, summary, [tabindex], [id], h1, h2, h3) {
+  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
 body {
@@ -1528,4 +1535,154 @@ a.item-title:hover {
 }
 .steps .field + p {
   margin-top: 8px;
+}
+
+/* ---------- Milestone 4: pacing ---------- */
+
+.pace-panel {
+  padding: 18px 22px;
+  margin-bottom: 8px;
+}
+.pace-panel p {
+  margin: 0 0 4px;
+}
+.pace-empty,
+.pace-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.pace-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 6px 0 0;
+}
+.pace-badge {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pace-badge[data-kind='behind'] {
+  color: var(--warn);
+}
+.pace-options {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.pace-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.pace-form h2 {
+  font-family: var(--font-read);
+  font-size: 1.25rem;
+  margin: 0;
+}
+.weekdays {
+  border: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.weekdays legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.weekday {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.weekday[data-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.weekday input,
+.check-line input {
+  accent-color: var(--accent);
+}
+.pace-preview {
+  margin-top: 14px;
+}
+.check-line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-top: 8px;
+}
+.item-due {
+  white-space: nowrap;
+}
+.next-up-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.next-up-total {
+  margin: 0;
+}
+.next-up-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 14px 20px 0;
+  font-size: 0.9375rem;
+}
+.next-up-heading a {
+  color: var(--text);
+}
+.next-up-note {
+  margin: 0;
+  padding: 12px 20px 0;
+}
+.next-up-course-card {
+  padding-bottom: 2px;
+}
+.next-up-course-card > .next-up-note:last-child {
+  padding-bottom: 12px;
+}
+.next-up-course-card > .next-up-row + .next-up-row {
+  border-top: 1px solid var(--border);
+}
+.next-up-course-card > .next-up-row {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.course-card .card-footer {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.course-card .card-footer p {
+  margin: 0;
+}
+.course-card .card-footer .progress {
+  justify-self: stretch;
+}
+.next-up-heading .meta {
+  font-family: var(--font-ui);
+  font-weight: 500;
 }

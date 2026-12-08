@@ -31,10 +31,10 @@ Do not add these or lay groundwork for them: accounts, sharing, hosting, AI API 
 ## Layout
 
 - `packages/core/src`: `text` (normalizing, typography folding, hashing), `number`, `tokenize` (labels, markdown stripping, CODE blocks), `plan`, `assessment`, `reading`, `serialize`, `course` (file resolution, building a course), `events` (zod schemas), `reducer`.
-- `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $$ splitting), `rich` (CODE blocks in question text), `grading` (scoring, corrections), `grades` (item and course grades, letters), `written` (grading prompt and reply parser).
+- `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $$ splitting), `rich` (CODE blocks in question text), `grading` (scoring, corrections), `grades` (item and course grades, letters), `written` (grading prompt and reply parser), `pace` (schedule, status, suggestions, today's plan).
 - `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `backup`, `main`.
-- `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `drafts` (test answers in progress), `app-state`, `router`, `use-position`, `screens/`, `components/`, `styles.css`.
-- `e2e/`: Playwright tests, including the M2 and M3 "done when" checks.
+- `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `drafts` (test answers in progress), `dates` and `use-today` (local calendar), `app-state`, `router`, `use-position`, `screens/`, `components/`, `styles.css`.
+- `e2e/`: Playwright tests, including the M2 and M3 "done when" checks and the pacing flows (fixed clock).
 - `fixtures/sample-course/intro-bayes`: the sample course in .txt; `fixtures/sample-course-docx`: generated Word-damaged copies; `fixtures/sample-course-word` and `-gdocs`: copies saved by the real apps (tested when present).
 - A test in `packages/server/src/core-purity.test.ts` fails if core gains file, network, DOM, clock or random access.
 

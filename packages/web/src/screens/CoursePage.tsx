@@ -5,6 +5,7 @@ import {
   courseProgress,
   formatGrade,
   isDone,
+  paceReport,
   type Category,
   type Course,
   type CourseGrade,
@@ -14,10 +15,13 @@ import {
   type Issue,
 } from '@lyceum/core';
 import { useApp } from '../app-state';
+import { PacePanel } from '../components/PacePanel';
 import { Loading, Notice, ProgressBar } from '../components/States';
 import { isAssessment, isTracked, itemProblem, typeLabel } from '../items';
 import { Link, attemptPath, coursePath, gradesPath, itemPath } from '../router';
 import { NotFound } from './NotFound';
+import { formatDay, toLocalDate } from '../dates';
+import { useToday } from '../use-today';
 
 export { itemProblem };
 
@@ -60,6 +64,9 @@ export function CoursePage({ courseId, view }: { courseId: string; view: 'items'
   const course = courses?.find((c) => c.id === courseId);
   const cs = state?.courses[courseId];
   const grade = useCourseGrade(course, cs);
+  const today = useToday();
+  const report = useMemo(() => (course ? paceReport(course, cs, today, toLocalDate) : null), [course, cs, today]);
+  const suggested = useMemo(() => new Map(report?.schedule.items.map((i) => [i.itemId, i.due])), [report]);
 
   useEffect(() => {
     document.title = course ? `${view === 'grades' ? 'Grades: ' : ''}${course.title} · Lyceum` : 'Lyceum';
@@ -101,12 +108,24 @@ export function CoursePage({ courseId, view }: { courseId: string; view: 'items'
 
       <PlanIssues course={course} />
 
-      {view === 'grades' ? <Gradebook course={course} grade={grade!} /> : <Modules course={course} cs={cs} grade={grade!} />}
+      {view === 'grades' ? (
+        <Gradebook course={course} grade={grade!} />
+      ) : (
+        <>
+          <PacePanel course={course} cs={cs} report={report} today={today} />
+          <Modules course={course} cs={cs} grade={grade!} suggested={suggested} today={today} />
+        </>
+      )}
     </main>
   );
 }
 
-function Modules({ course, cs, grade }: { course: Course; cs: CourseState | undefined; grade: CourseGrade }) {
+interface Dates {
+  suggested: Map<string, string>;
+  today: string;
+}
+
+function Modules({ course, cs, grade, suggested, today }: { course: Course; cs: CourseState | undefined; grade: CourseGrade } & Dates) {
   return (
     <>
       {course.plan.modules.map((m) => {
@@ -123,7 +142,7 @@ function Modules({ course, cs, grade }: { course: Course; cs: CourseState | unde
             ) : (
               <ul className="item-list">
                 {items.map((it) => (
-                  <ItemRow key={it.id} course={course} item={it} cs={cs} grade={grade.items[it.id]} />
+                  <ItemRow key={it.id} course={course} item={it} cs={cs} grade={grade.items[it.id]} due={suggested.get(it.id)} today={today} />
                 ))}
               </ul>
             )}
@@ -134,7 +153,21 @@ function Modules({ course, cs, grade }: { course: Course; cs: CourseState | unde
   );
 }
 
-function ItemRow({ course, item, cs, grade }: { course: Course; item: CourseItem; cs: CourseState | undefined; grade: ItemGrade | undefined }) {
+function ItemRow({
+  course,
+  item,
+  cs,
+  grade,
+  due,
+  today,
+}: {
+  course: Course;
+  item: CourseItem;
+  cs: CourseState | undefined;
+  grade: ItemGrade | undefined;
+  due: string | undefined;
+  today: string;
+}) {
   const done = isDone(cs, item.id);
   const problem = itemProblem(item);
   const g = gradeLabel(grade);
@@ -171,6 +204,7 @@ function ItemRow({ course, item, cs, grade }: { course: Course; item: CourseItem
         <div className="meta">
           {typeLabel(item.type)} · about {item.minutes} min{item.readingFormat === 'pdf' ? ' · PDF' : ''}
           {isAssessment(item) && item.assessment ? ` · ${item.assessment.questions.length} questions` : ''}
+          {due && <span className="item-due"> · {due === today ? 'Today' : formatDay(due, today)}</span>}
         </div>
       </div>
       {status}

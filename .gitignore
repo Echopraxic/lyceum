@@ -10,3 +10,6 @@ playwright-report/
 
 # Learner course documents dropped in the project root (private, never published)
 /*.docx
+
+# Checks that read the learner's private courses
+*.local.test.ts

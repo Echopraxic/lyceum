@@ -450,6 +450,12 @@ h3 {
   max-width: 52ch;
   margin: 0 auto 10px;
 }
+.state .path {
+  display: inline-block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .state code,
 .path {
   font-family: var(--font-code);
@@ -938,6 +944,14 @@ a.item-title:hover {
 }
 
 @media (max-width: 640px) {
+  .pdf-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .site-header {
     padding: 0 14px;
     gap: 10px;

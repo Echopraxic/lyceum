@@ -131,7 +131,7 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
     <div className="pdf">
       <div className="pdf-toolbar" role="toolbar" aria-label="PDF controls">
         <button type="button" className="button-quiet" onClick={() => go(page - 1)} disabled={page <= 1}>
-          ‹ Previous page
+          ‹<span className="pdf-label"> Previous page</span>
         </button>
         <form
           onSubmit={(e) => {
@@ -154,7 +154,7 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
           </label>
         </form>
         <button type="button" className="button-quiet" onClick={() => go(page + 1)} disabled={page >= doc.numPages}>
-          Next page ›
+          <span className="pdf-label">Next page </span>›
         </button>
         <span className="spacer" />
         <button type="button" className="button-quiet" onClick={() => zoomBy(-1)} aria-label="Zoom out" disabled={scale <= ZOOMS[0]! + 0.01}>

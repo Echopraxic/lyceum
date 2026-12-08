@@ -46,7 +46,9 @@ export function Dashboard() {
           <p>Put a course folder in the courses folder and it will appear here within a few seconds.</p>
           {dir && (
             <p>
-              Courses folder: <code className="path">{dir}</code>
+              Courses folder:
+              <br />
+              <code className="path">{dir}</code>
             </p>
           )}
         </EmptyState>

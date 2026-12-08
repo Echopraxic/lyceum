@@ -68,6 +68,8 @@ test('completion and reading position survive restarting the browser and the ser
   const p2 = await fresh.newPage({ viewport: { width: 1280, height: 600 } });
   await p2.goto(`${server.url}/course/intro-bayes`);
   await expect(p2.locator('.item-row', { hasText: 'From belief to evidence' }).getByText('Done')).toBeVisible();
+  // The position reached the server too, not just the first browser's storage.
+  await expect(p2.locator('.item-row', { hasText: 'Priors, likelihoods' }).getByText('In progress')).toBeVisible();
   await fresh.close();
   await server.stop();
 });

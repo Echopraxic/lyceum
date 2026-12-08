@@ -145,3 +145,31 @@ test('missing reading file', async ({ page }) => {
     await s.stop();
   }
 });
+
+test.describe('dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+  for (const vp of WIDTHS) {
+    test(`${vp.name} screens`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto(server.url);
+      await expect(page.getByRole('heading', { name: 'Next up' })).toBeVisible();
+      await shot(page, `dark-${vp.name}-dashboard`);
+      await page.goto(`${server.url}/course/intro-bayes`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await shot(page, `dark-${vp.name}-course`);
+      await page.goto(`${server.url}/course/intro-bayes/m1-reading`);
+      await expect(page.locator('.article .katex').first()).toBeVisible();
+      await shot(page, `dark-${vp.name}-reading`);
+      if (vp.width < 900) {
+        await page.getByRole('button', { name: 'Outline' }).click();
+        await shot(page, `dark-${vp.name}-reading-outline`, false);
+      }
+      await page.goto(`${server.url}/course/intro-bayes/m2-paper`);
+      await expect(page.getByRole('img', { name: /page 1 of 3/ })).toBeVisible();
+      await shot(page, `dark-${vp.name}-reading-pdf`, false);
+      await page.goto(`${server.url}/course/intro-bayes/m2-extra`);
+      await expect(page.locator('.docx h1')).toBeVisible();
+      await shot(page, `dark-${vp.name}-reading-docx`, false);
+    });
+  }
+});

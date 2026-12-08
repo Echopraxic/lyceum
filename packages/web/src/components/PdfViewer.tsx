@@ -130,7 +130,7 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
   return (
     <div className="pdf">
       <div className="pdf-toolbar" role="toolbar" aria-label="PDF controls">
-        <button type="button" className="button-quiet" onClick={() => go(page - 1)} disabled={page <= 1}>
+        <button type="button" className="button button-quiet" onClick={() => go(page - 1)} disabled={page <= 1}>
           ‹<span className="pdf-label"> Previous page</span>
         </button>
         <form
@@ -153,20 +153,20 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
             of {doc.numPages}
           </label>
         </form>
-        <button type="button" className="button-quiet" onClick={() => go(page + 1)} disabled={page >= doc.numPages}>
+        <button type="button" className="button button-quiet" onClick={() => go(page + 1)} disabled={page >= doc.numPages}>
           <span className="pdf-label">Next page </span>›
         </button>
         <span className="spacer" />
-        <button type="button" className="button-quiet" onClick={() => zoomBy(-1)} aria-label="Zoom out" disabled={scale <= ZOOMS[0]! + 0.01}>
+        <button type="button" className="button button-quiet" onClick={() => zoomBy(-1)} aria-label="Zoom out" disabled={scale <= ZOOMS[0]! + 0.01}>
           −
         </button>
         <span aria-live="polite" className="meta">
           {Math.round(scale * 100)}%
         </span>
-        <button type="button" className="button-quiet" onClick={() => zoomBy(1)} aria-label="Zoom in" disabled={scale >= ZOOMS[ZOOMS.length - 1]! - 0.01}>
+        <button type="button" className="button button-quiet" onClick={() => zoomBy(1)} aria-label="Zoom in" disabled={scale >= ZOOMS[ZOOMS.length - 1]! - 0.01}>
           +
         </button>
-        <button type="button" className="button-quiet" onClick={() => setZoom(null)} disabled={zoom === null}>
+        <button type="button" className="button button-quiet" onClick={() => setZoom(null)} disabled={zoom === null}>
           Fit width
         </button>
       </div>

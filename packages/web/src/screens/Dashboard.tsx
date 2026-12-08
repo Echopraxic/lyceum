@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { courseProgress, nextUnfinished, type Course } from '@lyceum/core';
-import { isVisibleItem, useApp } from '../app-state';
+import { courseGrade, courseProgress, formatGrade, nextUnfinished, type Course } from '@lyceum/core';
+import { useApp } from '../app-state';
+import { isTracked, typeLabel } from '../items';
 import { EmptyState, Loading, Notice, ProgressBar } from '../components/States';
 import { Link, coursePath, itemPath } from '../router';
 
@@ -21,7 +22,7 @@ function useCoursesDir(): string | null {
 
 function problemCount(course: Course): number {
   const errs = course.planIssues.filter((i) => i.severity === 'error').length;
-  return errs + course.items.filter((it) => isVisibleItem(it) && it.status !== 'ready').length;
+  return errs + course.items.filter((it) => isTracked(it) && it.status !== 'ready').length;
 }
 
 export function Dashboard() {
@@ -56,7 +57,7 @@ export function Dashboard() {
   } else {
     const active = courses.filter((c) => !state.courses[c.id]?.archived);
     const next = active
-      .map((c) => ({ course: c, item: nextUnfinished(c, state.courses[c.id], isVisibleItem) }))
+      .map((c) => ({ course: c, item: nextUnfinished(c, state.courses[c.id], isTracked) }))
       .filter((n) => n.item);
     body = (
       <>
@@ -65,7 +66,7 @@ export function Dashboard() {
             Next up
           </h2>
           {next.length === 0 ? (
-            <p className="meta">Every reading is done. Homework and tests arrive in a later version.</p>
+            <p className="meta">Everything is done in every course.</p>
           ) : (
             <div className="next-up">
               {next.map(({ course, item }) => (
@@ -74,11 +75,11 @@ export function Dashboard() {
                     <div className="next-up-course">{course.title}</div>
                     <div className="next-up-title">{item!.title}</div>
                     <div className="meta">
-                      Module {item!.moduleNumber} · Reading · about {item!.minutes} min
+                      Module {item!.moduleNumber} · {typeLabel(item!.type)} · about {item!.minutes} min
                     </div>
                   </div>
                   <Link className="button" href={itemPath(course.id, item!.id)}>
-                    {state.courses[course.id]?.positions[item!.id] ? 'Continue' : 'Start'}
+                    {state.courses[course.id]?.positions[item!.id] ? 'Continue' : item!.type === 'reading' ? 'Start' : 'Open'}
                     <span className="visually-hidden"> {item!.title}</span>
                   </Link>
                 </div>
@@ -93,7 +94,8 @@ export function Dashboard() {
           </h2>
           <div className="course-grid">
             {courses.map((c) => {
-              const p = courseProgress(c, state.courses[c.id], isVisibleItem);
+              const p = courseProgress(c, state.courses[c.id], isTracked);
+              const g = courseGrade(c.items, state.courses[c.id], c.plan.weights).percent;
               const problems = problemCount(c);
               return (
                 <article className="card course-card" key={c.id}>
@@ -103,7 +105,12 @@ export function Dashboard() {
                   </h3>
                   {c.plan.description && <p className="description">{c.plan.description}</p>}
                   <div className="card-footer">
-                    <ProgressBar done={p.done} total={p.total} noun="reading" />
+                    {g !== null && (
+                      <p className="course-card-grade">
+                        <span className="meta">Grade</span> {formatGrade(g)}
+                      </p>
+                    )}
+                    <ProgressBar done={p.done} total={p.total} noun="item" />
                     {problems > 0 && (
                       <p className="item-status" data-kind="problem">
                         {problems} problem{problems === 1 ? '' : 's'} to fix

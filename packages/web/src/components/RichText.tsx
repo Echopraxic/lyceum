@@ -1,6 +1,6 @@
 import katex from 'katex';
 import { Fragment, useMemo } from 'react';
-import { splitMath } from '@lyceum/core';
+import { splitMath, splitRich } from '@lyceum/core';
 
 function renderTex(tex: string, display: boolean): string {
   return katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'htmlAndMathml', strict: 'ignore' });
@@ -46,5 +46,27 @@ export function CodeBlock({ lang, code }: { lang: string; code: string }) {
     <pre tabIndex={0} aria-label={lang ? `${lang} code` : 'Code'}>
       <code data-lang={lang || undefined}>{code}</code>
     </pre>
+  );
+}
+
+/**
+ * Question text, options, explanations and model answers: text with math, plus
+ * CODE ... END CODE blocks. `inline` keeps a single text block in a span (for option labels).
+ */
+export function Rich({ text, inline = false }: { text: string; inline?: boolean }) {
+  const blocks = useMemo(() => splitRich(text), [text]);
+  if (inline && blocks.length === 1 && blocks[0]!.type === 'text') return <MathText text={blocks[0]!.text} />;
+  return (
+    <div className="rich">
+      {blocks.map((b, i) =>
+        b.type === 'code' ? (
+          <CodeBlock key={i} lang={b.lang} code={b.code} />
+        ) : (
+          <p key={i}>
+            <MathText text={b.text} />
+          </p>
+        ),
+      )}
+    </div>
   );
 }

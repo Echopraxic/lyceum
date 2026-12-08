@@ -5,7 +5,8 @@ import { matchRoute, usePath } from './router';
 import { CoursePage } from './screens/CoursePage';
 import { Dashboard } from './screens/Dashboard';
 import { NotFound } from './screens/NotFound';
-import { ReadingPage } from './screens/ReadingPage';
+import { ItemPage } from './screens/ReadingPage';
+import { ResultsPage } from './screens/ResultsPage';
 
 function Routes() {
   const path = usePath();
@@ -35,9 +36,11 @@ function Routes() {
       {route.name === 'dashboard' ? (
         <Dashboard />
       ) : route.name === 'course' ? (
-        <CoursePage courseId={route.courseId} />
+        <CoursePage courseId={route.courseId} view={route.view} />
       ) : route.name === 'item' ? (
-        <ReadingPage courseId={route.courseId} itemId={route.itemId} />
+        <ItemPage courseId={route.courseId} itemId={route.itemId} />
+      ) : route.name === 'attempt' ? (
+        <ResultsPage courseId={route.courseId} itemId={route.itemId} attemptId={route.attemptId} />
       ) : (
         <NotFound />
       )}

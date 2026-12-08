@@ -10,10 +10,11 @@ export function navigate(to: string, opts: { replace?: boolean } = {}) {
   for (const fn of listeners) fn();
 }
 
+/** The current path and query, e.g. "/course/x?view=grades". */
 export function usePath(): string {
-  const [path, setPath] = useState(() => location.pathname);
+  const [path, setPath] = useState(() => location.pathname + location.search);
   useEffect(() => {
-    const update = () => setPath(location.pathname);
+    const update = () => setPath(location.pathname + location.search);
     listeners.add(update);
     window.addEventListener('popstate', update);
     return () => {
@@ -26,11 +27,14 @@ export function usePath(): string {
 
 export type Route =
   | { name: 'dashboard' }
-  | { name: 'course'; courseId: string }
+  | { name: 'course'; courseId: string; view: 'items' | 'grades' }
   | { name: 'item'; courseId: string; itemId: string }
+  | { name: 'attempt'; courseId: string; itemId: string; attemptId: string }
   | { name: 'not-found' };
 
-export function matchRoute(path: string): Route {
+export function matchRoute(full: string): Route {
+  const [path = '', search = ''] = full.split('?');
+  const view = new URLSearchParams(search).get('view') === 'grades' ? 'grades' : 'items';
   const parts = path.split('/').filter(Boolean).map((p) => {
     try {
       return decodeURIComponent(p);
@@ -39,13 +43,18 @@ export function matchRoute(path: string): Route {
     }
   });
   if (parts.length === 0) return { name: 'dashboard' };
-  if (parts[0] === 'course' && parts.length === 2) return { name: 'course', courseId: parts[1]! };
+  if (parts[0] === 'course' && parts.length === 2) return { name: 'course', courseId: parts[1]!, view };
   if (parts[0] === 'course' && parts.length === 3) return { name: 'item', courseId: parts[1]!, itemId: parts[2]! };
+  if (parts[0] === 'course' && parts.length === 5 && parts[3] === 'attempt')
+    return { name: 'attempt', courseId: parts[1]!, itemId: parts[2]!, attemptId: parts[4]! };
   return { name: 'not-found' };
 }
 
 export const coursePath = (courseId: string) => `/course/${encodeURIComponent(courseId)}`;
 export const itemPath = (courseId: string, itemId: string) => `${coursePath(courseId)}/${encodeURIComponent(itemId)}`;
+export const gradesPath = (courseId: string) => `${coursePath(courseId)}?view=grades`;
+export const attemptPath = (courseId: string, itemId: string, attemptId: string) =>
+  `${itemPath(courseId, itemId)}/attempt/${encodeURIComponent(attemptId)}`;
 
 export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {

@@ -1,11 +1,9 @@
 import { liveQuery } from 'dexie';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { reduce, type Course, type CourseItem, type State } from '@lyceum/core';
+import { reduce, type Course, type State } from '@lyceum/core';
 import { openDb } from './db';
 import { SyncClient, type SyncStatus } from './sync';
 
-/** M2 shows readings only; homework and tests arrive in M3. */
-export const isVisibleItem = (item: CourseItem): boolean => item.type === 'reading';
 
 /** How often to check for changed course folders while the app is open. */
 const POLL_MS = 3000;

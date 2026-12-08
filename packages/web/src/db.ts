@@ -1,5 +1,5 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
-import type { Course, EventEnvelope } from '@lyceum/core';
+import type { AnswerValue, Course, EventEnvelope } from '@lyceum/core';
 
 /** An event as stored on the device. `synced` is 0 until the server has it (Dexie can't index booleans). */
 export type StoredEvent = EventEnvelope & { synced: 0 | 1 };
@@ -15,10 +15,29 @@ export interface MetaRow {
   value: unknown;
 }
 
+/**
+ * Answers to a test in progress. Kept on this device only (guide section 4) and written on
+ * every change, so closing the browser mid-test loses nothing.
+ */
+export interface Draft {
+  /** courseId + '/' + itemId */
+  key: string;
+  courseId: string;
+  itemId: string;
+  /** Made when the draft starts, so a repeated submit can only ever create one attempt. */
+  attemptId: string;
+  startedAt: string;
+  updatedAt: string;
+  answers: Record<string, AnswerValue>;
+  /** questionHash of each question's text when it was answered. */
+  hashes: Record<string, string>;
+}
+
 export type LyceumDb = Dexie & {
   events: EntityTable<StoredEvent, 'id'>;
   courses: EntityTable<StoredCourse, 'id'>;
   meta: EntityTable<MetaRow, 'key'>;
+  drafts: EntityTable<Draft, 'key'>;
 };
 
 export function openDb(name = 'lyceum', options?: DexieOptions): LyceumDb {
@@ -28,6 +47,7 @@ export function openDb(name = 'lyceum', options?: DexieOptions): LyceumDb {
     courses: 'id',
     meta: 'key',
   });
+  db.version(2).stores({ drafts: 'key, courseId' });
   return db;
 }
 

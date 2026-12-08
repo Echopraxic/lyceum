@@ -116,3 +116,34 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **Practice retakes allowed.** Any test or the final can be retaken as often as the learner likes; only the first attempt counts and later ones are labelled "Practice". Homework counts the best attempt.
 - **Homework shows answers after submitting**, like tests. No per-question checking.
 - **Grades show percent and letter**, e.g. "87% · B". A 90, B 80, C 70, D 60, below 60 F. No plus or minus.
+
+### Scoring and grades
+
+- **Number answers**: default tolerance is 1% of the absolute value of the answer, or 0.01 for 0; the tolerance is inclusive, with a tiny allowance for floating point (0.156 against 0.154 ± 0.002 counts). An answer that can't be read as a number is wrong, and the results page says why.
+- **Short answers** match after folding typography (curly quotes), collapsing spaces, ignoring case and removing final `.!?,;:`. Punctuation inside is kept.
+- **Multiple** with no picks is blank (0). Letters that aren't options count as wrong picks.
+- **A blank written answer scores 0 automatically**, so it never holds an attempt in "Waiting for grading". Written scores above the maximum are clamped.
+- **Letters use the rounded percent**, so "90%" is never shown with a B.
+- **Tests and the final**: the first attempt by time counts. If it waits for written grading, the item waits; a graded practice retake never stands in for it. The rule (first or best) comes from the item type stored with the first attempt.
+- **All questions removed** leaves an attempt ungraded rather than 0/0, and it doesn't count.
+- **Course grade**: only items in the current plan count. If every graded category has weight 0, graded points are pooled instead of giving no grade.
+
+### Corrections
+
+- A correction applies to every attempt whose question (same item and number) has the same text hash, past and future. The new answer is typed in file syntax (`B`, `A, C`, `true`, `0.154`, `a | b`) and parsed by the same parsers as the course files. A number correction keeps the old tolerance unless a new one is given.
+- A correction that doesn't fit the question (e.g. made on a newer version, or a letter that isn't an option) is ignored, never a crash. Written questions can only be removed from the grade.
+- "Undo" is another correction: "Go back to the file's answer" records the file's own key; a removed question can be put back the same way (not written questions, which have no key).
+
+### Taking tests
+
+- **Answers in progress** are a per-device draft in IndexedDB (`drafts` table, database version 2), saved 0.3 s after each change and when the page is hidden or left. They do not sync (guide section 4). The draft stores each question's text hash; if the file changes, answers to changed questions are cleared with a notice.
+- **The attempt ID is made when the draft starts**, so a double submit or a retry after an error can only create one attempt (a repeated attempt ID keeps the first).
+- A test file with errors (status review) can't be taken; it shows the problems. The review screen is M5.
+- Test files never open as readings: items route by type.
+
+### Written-answer round trip
+
+- **Attempt code**: 6 characters from a hash of the attempt ID, using letters and digits without I, L, O, 0 and 1.
+- **The prompt** includes each answered, not-removed written question with its text, MAX, RUBRIC, MODEL ANSWER and the answer between ANSWER START and ANSWER END, then the reply format from the guide.
+- **Reading the reply**: only the last ATTEMPT block counts (so pasting the prompt along with the reply works); code fences, bold labels and chatter are ignored; `SCORE: 7/10` reads 7; FEEDBACK may run over several lines. A missing or wrong attempt code rejects the reply. Out-of-range scores and questions that aren't written questions in the attempt are listed as errors, and the rest can still be saved after the learner confirms them. A question graded twice uses the last.
+- The prompt is also shown in a selectable box, because copying needs a secure context (the phone over plain http in M6 may block it).

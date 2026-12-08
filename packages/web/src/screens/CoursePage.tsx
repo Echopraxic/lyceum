@@ -1,19 +1,42 @@
-import { useEffect } from 'react';
-import { courseProgress, isDone, type Course, type CourseItem, type Issue } from '@lyceum/core';
-import { isVisibleItem, useApp } from '../app-state';
+import { useEffect, useMemo } from 'react';
+import {
+  CATEGORIES,
+  courseGrade,
+  courseProgress,
+  formatGrade,
+  isDone,
+  type Category,
+  type Course,
+  type CourseGrade,
+  type CourseItem,
+  type CourseState,
+  type ItemGrade,
+  type Issue,
+} from '@lyceum/core';
+import { useApp } from '../app-state';
 import { Loading, Notice, ProgressBar } from '../components/States';
-import { Link, itemPath } from '../router';
+import { isAssessment, isTracked, itemProblem, typeLabel } from '../items';
+import { Link, attemptPath, coursePath, gradesPath, itemPath } from '../router';
 import { NotFound } from './NotFound';
+
+export { itemProblem };
 
 export function issueText(i: Issue): string {
   const where = [i.file, i.line ? `line ${i.line}` : '', i.question ? `question ${i.question}` : ''].filter(Boolean).join(', ');
   return `${where}: ${i.message}`;
 }
 
-export function itemProblem(item: CourseItem): string | null {
-  if (item.status === 'missing') return 'File missing';
-  if (item.status === 'review') return 'Needs fixing';
-  return null;
+const CATEGORY_LABEL: Record<Category, string> = { homework: 'Homework', tests: 'Tests', final: 'Final exam' };
+
+export function gradeLabel(g: ItemGrade | undefined): string | null {
+  if (!g || g.state === 'none') return null;
+  if (g.state === 'pending') return 'Waiting for grading';
+  if (g.state === 'ungraded') return 'Not graded';
+  return formatGrade(g.counting!.score.percent!);
+}
+
+export function useCourseGrade(course: Course | undefined, cs: CourseState | undefined): CourseGrade | null {
+  return useMemo(() => (course ? courseGrade(course.items, cs, course.plan.weights) : null), [course, cs]);
 }
 
 function PlanIssues({ course }: { course: Course }) {
@@ -32,19 +55,20 @@ function PlanIssues({ course }: { course: Course }) {
   );
 }
 
-export function CoursePage({ courseId }: { courseId: string }) {
+export function CoursePage({ courseId, view }: { courseId: string; view: 'items' | 'grades' }) {
   const { state, courses } = useApp();
   const course = courses?.find((c) => c.id === courseId);
+  const cs = state?.courses[courseId];
+  const grade = useCourseGrade(course, cs);
 
   useEffect(() => {
-    document.title = course ? `${course.title} · Lyceum` : 'Lyceum';
-  }, [course]);
+    document.title = course ? `${view === 'grades' ? 'Grades: ' : ''}${course.title} · Lyceum` : 'Lyceum';
+  }, [course, view]);
 
   if (!courses || !state) return <main id="main" className="page"><Loading /></main>;
   if (!course) return <NotFound what="course" />;
 
-  const cs = state.courses[course.id];
-  const p = courseProgress(course, cs, isVisibleItem);
+  const p = courseProgress(course, cs, isTracked);
 
   return (
     <main id="main" className="page">
@@ -56,13 +80,37 @@ export function CoursePage({ courseId }: { courseId: string }) {
           <h1 className="page-title">{course.title}</h1>
           {course.plan.description && <p className="page-lede">{course.plan.description}</p>}
         </div>
-        <ProgressBar done={p.done} total={p.total} noun="reading" />
+        <div className="course-head-side">
+          {grade?.percent != null && (
+            <p className="course-grade">
+              <span className="meta">Grade</span> {formatGrade(grade.percent)}
+            </p>
+          )}
+          <ProgressBar done={p.done} total={p.total} noun="item" />
+        </div>
       </div>
+
+      <nav className="tabs" aria-label="Course sections">
+        <Link href={coursePath(course.id)} aria-current={view === 'items' ? 'page' : undefined}>
+          Modules
+        </Link>
+        <Link href={gradesPath(course.id)} aria-current={view === 'grades' ? 'page' : undefined}>
+          Grades
+        </Link>
+      </nav>
 
       <PlanIssues course={course} />
 
+      {view === 'grades' ? <Gradebook course={course} grade={grade!} /> : <Modules course={course} cs={cs} grade={grade!} />}
+    </main>
+  );
+}
+
+function Modules({ course, cs, grade }: { course: Course; cs: CourseState | undefined; grade: CourseGrade }) {
+  return (
+    <>
       {course.plan.modules.map((m) => {
-        const items = course.items.filter((it) => it.moduleNumber === m.number && isVisibleItem(it));
+        const items = course.items.filter((it) => it.moduleNumber === m.number && isTracked(it));
         return (
           <section className="module" key={m.number} aria-labelledby={`module-${m.number}`}>
             <div className="module-head">
@@ -71,46 +119,152 @@ export function CoursePage({ courseId }: { courseId: string }) {
             </div>
             {m.goal && <p className="module-goal">{m.goal}</p>}
             {items.length === 0 ? (
-              <p className="meta">No readings in this module.</p>
+              <p className="meta">Nothing in this module.</p>
             ) : (
               <ul className="item-list">
-                {items.map((it) => {
-                  const done = isDone(cs, it.id);
-                  const problem = itemProblem(it);
-                  return (
-                    <li className="item-row" key={it.id}>
-                      <span className="item-mark" data-done={done} aria-hidden="true">
-                        {done && '✓'}
-                      </span>
-                      <div className="item-main">
-                        <Link className="item-title" href={itemPath(course.id, it.id)}>
-                          {it.title}
-                        </Link>
-                        <div className="meta">
-                          Reading · about {it.minutes} min{it.readingFormat === 'pdf' ? ' · PDF' : ''}
-                        </div>
-                      </div>
-                      {problem ? (
-                        <span className="item-status" data-kind="problem">
-                          {problem}
-                        </span>
-                      ) : done ? (
-                        <span className="item-status" data-kind="done">
-                          Done
-                        </span>
-                      ) : cs?.positions[it.id] ? (
-                        <span className="item-status">In progress</span>
-                      ) : (
-                        <span className="visually-hidden">Not started</span>
-                      )}
-                    </li>
-                  );
-                })}
+                {items.map((it) => (
+                  <ItemRow key={it.id} course={course} item={it} cs={cs} grade={grade.items[it.id]} />
+                ))}
               </ul>
             )}
           </section>
         );
       })}
-    </main>
+    </>
   );
 }
+
+function ItemRow({ course, item, cs, grade }: { course: Course; item: CourseItem; cs: CourseState | undefined; grade: ItemGrade | undefined }) {
+  const done = isDone(cs, item.id);
+  const problem = itemProblem(item);
+  const g = gradeLabel(grade);
+  let status;
+  if (problem)
+    status = (
+      <span className="item-status" data-kind="problem">
+        {problem}
+      </span>
+    );
+  else if (g)
+    status = (
+      <span className="item-status" data-kind={grade?.state === 'graded' ? 'done' : undefined}>
+        {g}
+      </span>
+    );
+  else if (done)
+    status = (
+      <span className="item-status" data-kind="done">
+        Done
+      </span>
+    );
+  else if (cs?.positions[item.id]) status = <span className="item-status">In progress</span>;
+  else status = <span className="visually-hidden">Not started</span>;
+  return (
+    <li className="item-row">
+      <span className="item-mark" data-done={done} aria-hidden="true">
+        {done && '✓'}
+      </span>
+      <div className="item-main">
+        <Link className="item-title" href={itemPath(course.id, item.id)}>
+          {item.title}
+        </Link>
+        <div className="meta">
+          {typeLabel(item.type)} · about {item.minutes} min{item.readingFormat === 'pdf' ? ' · PDF' : ''}
+          {isAssessment(item) && item.assessment ? ` · ${item.assessment.questions.length} questions` : ''}
+        </div>
+      </div>
+      {status}
+    </li>
+  );
+}
+
+function Gradebook({ course, grade }: { course: Course; grade: CourseGrade }) {
+  const items = course.items.filter(isAssessment);
+  if (items.length === 0) return <p className="meta">This course has no homework, tests or final exam.</p>;
+  const used = CATEGORIES.filter((c) => grade.categories[c].percent !== null);
+  return (
+    <>
+      <section className="section card gradebook-summary" aria-labelledby="course-grade-title">
+        <h2 className="section-title" id="course-grade-title">
+          Course grade
+        </h2>
+        <p className="score-big">{grade.percent === null ? 'Nothing graded yet' : formatGrade(grade.percent)}</p>
+        {grade.pending > 0 && (
+          <p className="meta">
+            {grade.pending} {grade.pending === 1 ? 'item is' : 'items are'} waiting for written answers to be graded and {grade.pending === 1 ? 'is' : 'are'} not counted yet.
+          </p>
+        )}
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Weight</th>
+              <th scope="col">Points</th>
+              <th scope="col">Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CATEGORIES.map((c) => {
+              const cat = grade.categories[c];
+              return (
+                <tr key={c}>
+                  <th scope="row">{CATEGORY_LABEL[c]}</th>
+                  <td>{cat.weight}%</td>
+                  <td>{cat.possible ? `${round(cat.earned)} / ${round(cat.possible)}` : '–'}</td>
+                  <td>{cat.percent === null ? 'Nothing graded' : formatGrade(cat.percent)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {used.length > 0 && used.length < 3 && grade.percent !== null && (
+          <p className="meta">Categories with nothing graded are left out, and the others are scaled up to fill their weight.</p>
+        )}
+      </section>
+
+      <section className="section" aria-labelledby="items-grades-title">
+        <h2 className="section-title" id="items-grades-title">
+          By item
+        </h2>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Type</th>
+                <th scope="col">Counts</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it) => {
+                const g = grade.items[it.id];
+                const counting = g?.counting;
+                return (
+                  <tr key={it.id}>
+                    <th scope="row">
+                      <Link href={itemPath(course.id, it.id)}>{it.title}</Link>
+                    </th>
+                    <td>{typeLabel(it.type)}</td>
+                    <td>{it.type === 'homework' ? 'Best attempt' : 'First attempt'}</td>
+                    <td>
+                      {counting ? (
+                        <Link href={attemptPath(course.id, it.id, counting.attempt.attemptId)}>{gradeLabel(g)}</Link>
+                      ) : g && g.attempts.length > 0 ? (
+                        <Link href={attemptPath(course.id, it.id, g.attempts[0]!.attempt.attemptId)}>{gradeLabel(g)}</Link>
+                      ) : (
+                        <span className="meta">Not taken</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}
+
+const round = (n: number) => String(Math.round(n * 100) / 100);

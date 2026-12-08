@@ -67,8 +67,7 @@ for (const vp of WIDTHS) {
       await page.goto(`${server.url}/course/intro-bayes`);
       await expect(page.getByRole('heading', { level: 1, name: 'Introduction to Bayesian Statistics' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Base rates in practice' })).toBeVisible();
-      // Homework and tests are hidden until M3.
-      await expect(page.getByText('Module 1 test')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Module 1 test' })).toBeVisible();
       await noSidewaysScroll(page);
       await shot(page, `${vp.name}-course`);
     });
@@ -123,7 +122,7 @@ for (const vp of WIDTHS) {
       await page.goto(`${server.url}/course/intro-bayes/m2-reading`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.goto(`${server.url}/course/intro-bayes/nope`);
-      await expect(page.getByRole('heading', { name: 'Reading not found' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Item not found' })).toBeVisible();
       await shot(page, `${vp.name}-not-found`, false);
     });
   });

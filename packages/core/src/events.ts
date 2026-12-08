@@ -25,6 +25,7 @@ export const QuestionSnapshot = z.discriminatedUnion('type', [
   z.object({ ...QuestionBase, type: z.literal('short'), accept: z.array(z.string()) }),
   z.object({ ...QuestionBase, type: z.literal('written'), modelAnswer: z.string(), rubric: z.string() }),
 ]);
+export type QuestionSnapshot = z.infer<typeof QuestionSnapshot>;
 
 /**
  * A learner's answer to one question: a letter, letters, true/false, or text

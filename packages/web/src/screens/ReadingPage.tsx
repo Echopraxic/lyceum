@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { extensionOf, isDone, type Course, type CourseItem, type CourseState } from '@lyceum/core';
-import { isVisibleItem, useApp } from '../app-state';
+import { useApp } from '../app-state';
+import { isAssessment, isTracked, typeLabel } from '../items';
+import { TestPage } from './TestPage';
 import { DocxView } from '../components/DocxView';
 import { PdfViewer } from '../components/PdfViewer';
 import { CodeBlock, MathText } from '../components/RichText';
@@ -48,12 +50,12 @@ function Outline({ course, cs, currentId, onClose }: { course: Course; cs: Cours
         <Link className="outline-course" href={coursePath(course.id)}>
           {course.title}
         </Link>
-        <button type="button" className="button-quiet" onClick={onClose} aria-label="Hide outline">
+        <button type="button" className="button button-quiet" onClick={onClose} aria-label="Hide outline">
           ✕
         </button>
       </div>
       {course.plan.modules.map((m) => {
-        const items = course.items.filter((it) => it.moduleNumber === m.number && isVisibleItem(it));
+        const items = course.items.filter((it) => it.moduleNumber === m.number && isTracked(it));
         if (!items.length) return null;
         return (
           <div className="outline-module" key={m.number}>
@@ -71,6 +73,7 @@ function Outline({ course, cs, currentId, onClose }: { course: Course; cs: Cours
                       </span>
                       <span>
                         {it.title}
+                        {it.type !== 'reading' && <span className="outline-type"> · {typeLabel(it.type)}</span>}
                         {done && <span className="visually-hidden"> (done)</span>}
                       </span>
                     </Link>
@@ -139,10 +142,10 @@ function Sources({ item }: { item: CourseItem }) {
   );
 }
 
-export function ReadingPage({ courseId, itemId }: { courseId: string; itemId: string }) {
+export function ItemPage({ courseId, itemId }: { courseId: string; itemId: string }) {
   const { state, courses, client } = useApp();
   const course = courses?.find((c) => c.id === courseId);
-  const item = course?.items.find((it) => it.id === itemId && isVisibleItem(it));
+  const item = course?.items.find((it) => it.id === itemId);
 
   useEffect(() => {
     document.title = item && course ? `${item.title} · ${course.title}` : 'Lyceum';
@@ -150,7 +153,9 @@ export function ReadingPage({ courseId, itemId }: { courseId: string; itemId: st
 
   if (!courses || !state) return <main id="main" className="page"><Loading /></main>;
   if (!course) return <NotFound what="course" />;
-  if (!item) return <NotFound what="reading" />;
+  if (!item) return <NotFound what="item" />;
+  // Test files never open as readings.
+  if (isAssessment(item)) return <TestPage key={`${course.id}/${item.id}`}course={course} item={item} cs={state.courses[course.id]} client={client} />;
   // A fresh component per reading, so position and loading state never leak between readings.
   return <Reader key={`${course.id}/${item.id}`} course={course} item={item} cs={state.courses[course.id]} client={client} />;
 }
@@ -170,7 +175,7 @@ function Reader({ course, item, cs, client }: { course: Course; item: CourseItem
   const [ready, setReady] = useState(!isPdf && !isWordLayout);
   const markReady = useCallback(() => setReady(true), []);
 
-  const visible = useMemo(() => course.items.filter(isVisibleItem), [course]);
+  const visible = useMemo(() => course.items.filter(isTracked), [course]);
   const index = visible.findIndex((it) => it.id === item.id);
   const prev = index > 0 ? visible[index - 1] : undefined;
   const next = index >= 0 && index < visible.length - 1 ? visible[index + 1] : undefined;
@@ -262,7 +267,7 @@ function Reader({ course, item, cs, client }: { course: Course; item: CourseItem
           <button
             ref={toggleRef}
             type="button"
-            className="button-quiet"
+            className="button button-quiet"
             aria-expanded={outlineOpen}
             aria-controls="outline"
             onClick={() => setOutlineOpen(!outlineOpen)}
@@ -334,7 +339,7 @@ function Reader({ course, item, cs, client }: { course: Course; item: CourseItem
                 <span className="complete-done" role="status">
                   ✓ Completed
                 </span>
-                <button type="button" className="button-quiet" onClick={() => void client.record(course.id, 'item_reopened', { itemId: item.id })}>
+                <button type="button" className="button button-quiet" onClick={() => void client.record(course.id, 'item_reopened', { itemId: item.id })}>
                   Mark as not done
                 </button>
               </div>
@@ -347,7 +352,7 @@ function Reader({ course, item, cs, client }: { course: Course; item: CourseItem
               </div>
             ))}
           {(prev || next) && (
-            <nav className="prev-next" aria-label="Readings">
+            <nav className="prev-next" aria-label="Previous and next">
               {prev && (
                 <Link href={itemPath(course.id, prev.id)}>
                   <span className="dir">Previous</span>

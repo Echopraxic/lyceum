@@ -278,3 +278,13 @@ describe('courseSchedule and weekdayLoad', () => {
     expect(weekdayLoad([mwf, { startDate: MON, weekdays: [1, 2], minutesPerDay: 30 }])).toEqual([0, 75, 30, 45, 0, 45, 0]);
   });
 });
+
+describe('suggested minutes stay within what the form allows', () => {
+  const pace = { startDate: null, weekdays: [1], minutesPerDay: 400 };
+
+  it('never suggests more than 600 minutes a day', () => {
+    // 700 minutes due this Monday would need a 700-minute day.
+    expect(recommend([{ id: 'a', minutes: 700 }], pace, '2026-12-07', 0, '2026-12-07').minutes).toBeNull();
+    expect(recommend([{ id: 'a', minutes: 600 }], pace, '2026-12-07', 0, '2026-12-07').minutes).toBe(600);
+  });
+});

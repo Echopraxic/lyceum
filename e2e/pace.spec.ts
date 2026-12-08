@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { Server, copySample, tempDirs } from './helpers';
@@ -116,6 +117,9 @@ test('two paced courses show a combined load', async ({ page }) => {
   const dirs = tempDirs();
   copySample(dirs.courses, 'intro-bayes');
   copySample(dirs.courses, 'second-course');
+  // A different title, so the two are told apart on the dashboard.
+  const plan = join(dirs.courses, 'second-course', 'course-plan.txt');
+  writeFileSync(plan, readFileSync(plan, 'utf8').replace(/^(﻿?COURSE:).*$/m, '$1 Second sample course'));
   const server = new Server(dirs.courses, dirs.data);
   await server.start();
   try {
@@ -134,6 +138,7 @@ test('two paced courses show a combined load', async ({ page }) => {
 
     await page.goto(server.url);
     await expect(page.getByText('90 min planned today across your courses')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Second sample course' })).toBeVisible();
     await shot(page, 'desktop-today-two-courses');
   } finally {
     await server.stop();

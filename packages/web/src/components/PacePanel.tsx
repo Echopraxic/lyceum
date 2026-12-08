@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  MAX_MINUTES_PER_DAY,
   daysBetween,
   makeBaseline,
   planSchedule,
@@ -17,7 +18,6 @@ import { WEEKDAY_NAMES, WEEK_ORDER, formatDay, toLocalDate } from '../dates';
 const DEFAULT_DAYS = [1, 3, 5];
 const DEFAULT_MINUTES = 45;
 const MIN_MINUTES = 5;
-const MAX_MINUTES = 600;
 
 const short = (d: number) => WEEKDAY_NAMES[d]!.slice(0, 3);
 export const dayList = (days: readonly number[]) => WEEK_ORDER.filter((d) => days.includes(d)).map(short).join(', ');
@@ -155,7 +155,7 @@ function PaceForm({ course, cs, today, onClose }: { course: Course; cs: CourseSt
   const [saving, setSaving] = useState(false);
 
   const minutes = Number(minutesText);
-  const minutesOk = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES;
+  const minutesOk = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES_PER_DAY;
   const startOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate);
   const valid = minutesOk && weekdays.length > 0 && startOk;
 
@@ -218,7 +218,7 @@ function PaceForm({ course, cs, today, onClose }: { course: Course; cs: CourseSt
       </fieldset>
       <label className="field field-short">
         <span className="field-label">Minutes per study day</span>
-        <input type="number" min={MIN_MINUTES} max={MAX_MINUTES} step={5} value={minutesText} onChange={(e) => setMinutesText(e.target.value)} />
+        <input type="number" min={MIN_MINUTES} max={MAX_MINUTES_PER_DAY} step={5} value={minutesText} onChange={(e) => setMinutesText(e.target.value)} />
       </label>
 
       <div className="pace-preview" role="status" aria-live="polite">
@@ -226,7 +226,7 @@ function PaceForm({ course, cs, today, onClose }: { course: Course; cs: CourseSt
           <p>Choose at least one study day.</p>
         ) : !minutesOk ? (
           <p>
-            Enter whole minutes from {MIN_MINUTES} to {MAX_MINUTES}.
+            Enter whole minutes from {MIN_MINUTES} to {MAX_MINUTES_PER_DAY}.
           </p>
         ) : preview?.finish ? (
           <p>

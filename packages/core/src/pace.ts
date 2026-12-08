@@ -141,6 +141,9 @@ export function paceStatus(target: string | null, finish: string | null, remaini
   return { kind: late > 0 ? 'behind' : 'ahead', days: Math.abs(late) };
 }
 
+/** The longest study day a pace can have. */
+export const MAX_MINUTES_PER_DAY = 600;
+
 export interface Recommendation {
   /** New minutes per study day that reaches the target, or null. */
   minutes: number | null;
@@ -150,7 +153,7 @@ export interface Recommendation {
 
 /**
  * The smallest change that gets back to the target date: more minutes (steps of 5, at most
- * double), or one more study day (the one that finishes earliest, Monday first on ties).
+ * double and never over the daily limit), or one more study day (the one that finishes earliest, Monday first on ties).
  */
 export function recommend(items: readonly WorkItem[], pace: PaceSettings, today: string, usedToday: number, target: string): Recommendation {
   const reaches = (p: PaceSettings) => {
@@ -158,8 +161,8 @@ export function recommend(items: readonly WorkItem[], pace: PaceSettings, today:
     return finish !== null && finish <= target ? finish : null;
   };
   let minutes: number | null = null;
-  const max = pace.minutesPerDay * 2;
-  for (let m = pace.minutesPerDay + 5; m <= max + 4; m += 5) {
+  const max = Math.min(pace.minutesPerDay * 2, MAX_MINUTES_PER_DAY);
+  for (let m = pace.minutesPerDay + 5; max > pace.minutesPerDay && m <= max + 4; m += 5) {
     const candidate = Math.min(m, max);
     if (reaches({ ...pace, minutesPerDay: candidate })) {
       minutes = candidate;

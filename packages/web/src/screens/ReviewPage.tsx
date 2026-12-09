@@ -274,7 +274,7 @@ function ConvertWithLlm({ data, courseId }: { data: ReviewData; courseId: string
 }
 
 export function ReviewPage({ courseId, itemId }: { courseId: string; itemId: string }) {
-  const { courses, client } = useApp();
+  const { courses, client, status } = useApp();
   const course = courses?.find((c) => c.id === courseId);
   const [data, setData] = useState<ReviewData | null>(null);
   const [error, setError] = useState('');
@@ -397,6 +397,11 @@ export function ReviewPage({ courseId, itemId }: { courseId: string; itemId: str
       <main id="main" className="page page-narrow">
         {crumbs}
         <h1 className="page-title">Review</h1>
+        {status.state === 'offline' && (
+          <Notice kind="warn" title="Your computer isn’t reachable.">
+            <p>The review screen needs Lyceum running on your computer and a connection to it.</p>
+          </Notice>
+        )}
         <Notice kind="error" title="The review screen couldn't open this item.">
           <p>{error}</p>
         </Notice>

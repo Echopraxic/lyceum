@@ -8,6 +8,7 @@ import { formatDay, toLocalDate } from '../dates';
 import { useToday } from '../use-today';
 import { EmptyState, Loading, Notice, ProgressBar } from '../components/States';
 import { Link, addPath, coursePath } from '../router';
+import { isThisComputer, useInstall } from '../pwa';
 
 function useCoursesDir(): string | null {
   const [dir, setDir] = useState<string | null>(null);
@@ -116,8 +117,29 @@ export function Dashboard() {
 
   return (
     <main id="main" className="page">
+      <InstallHint />
       <h1 className="page-title">Your courses</h1>
       {body}
     </main>
+  );
+}
+
+/** Until the app is installed on the phone, offer to install it (guide section 9). */
+function InstallHint() {
+  const { canInstall, install } = useInstall();
+  const [hidden, setHidden] = useState(false);
+  if (!canInstall || hidden || isThisComputer()) return null;
+  return (
+    <div className="card install-hint">
+      <p>Install Lyceum on this device so it opens offline and keeps your downloaded courses.</p>
+      <p className="settings-actions">
+        <button type="button" className="button" onClick={() => void install()}>
+          Install
+        </button>
+        <button type="button" className="button button-quiet" onClick={() => setHidden(true)}>
+          Not now
+        </button>
+      </p>
+    </div>
   );
 }

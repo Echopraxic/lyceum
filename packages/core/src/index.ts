@@ -20,3 +20,4 @@ export * from './pace';
 export * from './import';
 export * from './sources';
 export * from './review';
+export * from './progress-file';

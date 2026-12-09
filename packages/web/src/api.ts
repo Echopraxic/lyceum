@@ -8,7 +8,7 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   try {
     res = await fetch(url, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   } catch {
-    throw new ApiError('The Lyceum server isn’t reachable. Start it on your computer with npm start.');
+    throw new ApiError('Your computer isn’t reachable. This needs Lyceum running on the computer (npm start) and a connection to it.');
   }
   const json = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new ApiError(json.error ?? `The server answered ${res.status}.`);

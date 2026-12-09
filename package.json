@@ -13,7 +13,7 @@
   "scripts": {
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/server --noEmit && tsc -p packages/web --noEmit && tsc -p packages/web/tsconfig.sw.json --noEmit",
     "build": "node scripts/build.mjs",
     "start": "node scripts/start.mjs",
     "test:e2e": "playwright test",

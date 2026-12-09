@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { scheduleBackups } from './backup';
 import { SourceChecker } from './crossref';
+import { detectTailscaleName } from './tailscale';
 import { CourseLibrary } from './library';
 import { EventStore } from './store';
 
@@ -30,9 +31,10 @@ async function main() {
   const library = new CourseLibrary(coursesDir);
   await library.start(true);
   const stopBackups = scheduleBackups(store, join(dataDir, 'backups'), (m) => console.log(m));
+  const detectHost = process.env.LYCEUM_TAILSCALE === 'off' ? undefined : () => detectTailscaleName();
   const sourceChecker = new SourceChecker({ baseUrl: process.env.LYCEUM_CROSSREF || undefined });
   const coursePromptPath = join(root, 'COURSE_PROMPT.md');
-  const app = buildApp({ store, library, webDir, port, extraHosts, extraOrigins, coursePromptPath, sourceChecker });
+  const app = buildApp({ store, library, webDir, port, extraHosts, extraOrigins, coursePromptPath, sourceChecker, detectHost });
 
   const shutdown = async () => {
     stopBackups();

@@ -177,7 +177,7 @@ function Sources({ sources }: { sources: PreviewSource[] }) {
 }
 
 export function ImportPage({ courseId }: { courseId: string | null }) {
-  const { courses, client } = useApp();
+  const { courses, client, status } = useApp();
   const course = courseId ? courses?.find((c) => c.id === courseId) : undefined;
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState('');
@@ -263,6 +263,11 @@ export function ImportPage({ courseId }: { courseId: string | null }) {
           : 'Paste a chat reply with FILE START and FILE END lines. A reply with a course plan makes a new course; other files go into a course you choose.'}
       </p>
 
+      {status.state === 'offline' && (
+        <Notice kind="warn" title="Your computer isn’t reachable.">
+          <p>Adding and reviewing courses needs Lyceum running on your computer and a connection to it.</p>
+        </Notice>
+      )}
       {!course && <CoursePrompt />}
 
       <section className="card import-step" aria-labelledby="paste-title">

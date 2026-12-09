@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { EventEnvelope } from '@lyceum/core';
 
 export const SYNC_BATCH = 500;
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export interface InsertResult {
   inserted: number;
@@ -19,6 +19,13 @@ export interface EventPage {
   cursor: number;
   /** True when more events are waiting past this page. */
   more: boolean;
+}
+
+export interface DeviceRow {
+  id: string;
+  label: string;
+  firstSeen: string;
+  lastSync: string;
 }
 
 /**
@@ -51,6 +58,17 @@ export class EventStore {
           received_at TEXT NOT NULL
         );
         CREATE INDEX events_course ON events(course_id);
+      `);
+    }
+    if (version < 2) {
+      // Which devices sync, and when they last did. Not progress: nothing is reduced from it.
+      this.db.exec(`
+        CREATE TABLE devices (
+          id         TEXT PRIMARY KEY,
+          label      TEXT NOT NULL,
+          first_seen TEXT NOT NULL,
+          last_sync  TEXT NOT NULL
+        );
       `);
     }
     this.db.pragma(`user_version = ${SCHEMA_VERSION}`);
@@ -104,6 +122,22 @@ export class EventStore {
       cursor = page.cursor;
       if (!page.more) return out;
     }
+  }
+
+  /** Note that a device synced. */
+  touchDevice(id: string, label: string, at: string) {
+    this.db
+      .prepare(
+        `INSERT INTO devices (id, label, first_seen, last_sync) VALUES (?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET label = excluded.label, last_sync = excluded.last_sync`,
+      )
+      .run(id, label, at, at);
+  }
+
+  devices(): DeviceRow[] {
+    return (this.db.prepare('SELECT id, label, first_seen, last_sync FROM devices ORDER BY last_sync DESC').all() as Array<{ id: string; label: string; first_seen: string; last_sync: string }>).map(
+      (r) => ({ id: r.id, label: r.label, firstSeen: r.first_seen, lastSync: r.last_sync }),
+    );
   }
 
   count(): number {

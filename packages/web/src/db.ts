@@ -33,7 +33,18 @@ export interface Draft {
   hashes: Record<string, string>;
 }
 
+/** A course downloaded to this device: which files are stored, keyed by size and change time. */
+export interface DownloadRecord {
+  courseId: string;
+  /** Course version when the files were last brought up to date. */
+  version: string;
+  files: Record<string, { key: string; size: number }>;
+  bytes: number;
+  downloadedAt: string;
+}
+
 export type LyceumDb = Dexie & {
+  downloads: EntityTable<DownloadRecord, 'courseId'>;
   events: EntityTable<StoredEvent, 'id'>;
   courses: EntityTable<StoredCourse, 'id'>;
   meta: EntityTable<MetaRow, 'key'>;
@@ -48,6 +59,7 @@ export function openDb(name = 'lyceum', options?: DexieOptions): LyceumDb {
     meta: 'key',
   });
   db.version(2).stores({ drafts: 'key, courseId' });
+  db.version(3).stores({ downloads: 'courseId' });
   return db;
 }
 

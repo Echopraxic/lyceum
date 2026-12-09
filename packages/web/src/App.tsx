@@ -9,6 +9,8 @@ import { NotFound } from './screens/NotFound';
 import { ItemPage } from './screens/ReadingPage';
 import { ResultsPage } from './screens/ResultsPage';
 import { ReviewPage } from './screens/ReviewPage';
+import { SettingsPage } from './screens/SettingsPage';
+import { UpdateBar } from './components/UpdateBar';
 
 function Routes() {
   const path = usePath();
@@ -34,13 +36,16 @@ function Routes() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Header current={route.name === 'add' ? 'add' : route.name === 'item' || route.name === 'review' ? 'other' : 'courses'} />
+      <Header current={route.name === 'add' ? 'add' : route.name === 'settings' ? 'settings' : route.name === 'item' || route.name === 'review' ? 'other' : 'courses'} />
+      <UpdateBar hidden={route.name === 'item' || route.name === 'review' || route.name === 'attempt'} />
       {route.name === 'dashboard' ? (
         <Dashboard />
       ) : route.name === 'course' ? (
         <CoursePage courseId={route.courseId} view={route.view} />
       ) : route.name === 'item' ? (
         <ItemPage courseId={route.courseId} itemId={route.itemId} />
+      ) : route.name === 'settings' ? (
+        <SettingsPage />
       ) : route.name === 'add' ? (
         <ImportPage key={route.courseId ?? ''} courseId={route.courseId} />
       ) : route.name === 'review' ? (

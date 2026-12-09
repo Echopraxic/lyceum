@@ -1,9 +1,9 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { reduce } from '@lyceum/core';
+import { makeProgressExport, parseProgressFile, reduce } from '@lyceum/core';
 import { buildApp } from '../../server/src/app';
 import { CourseLibrary } from '../../server/src/library';
 import { EventStore } from '../../server/src/store';
@@ -114,5 +114,41 @@ describe('SyncClient', () => {
     await library.reload('intro-bayes');
     await desk.sync();
     expect(await desk.db.courses.count()).toBe(0);
+  });
+
+  it('tells the server which device synced', async () => {
+    const phone = client('phone');
+    await phone.sync();
+    expect(store.devices().map((d) => d.id)).toEqual([await phone.deviceId()]);
+  });
+
+  it('reports courses whose parsed copy changed, so downloads can update', async () => {
+    const phone = client('phone');
+    const seen: string[][] = [];
+    phone.onCoursesChanged = async (ids) => void seen.push(ids);
+    await phone.sync();
+    expect(seen).toEqual([]);
+    writeFileSync(join(dir, 'courses', 'intro-bayes', 'm1-reading.txt'), ['HEADING: Changed', 'New text.'].join(String.fromCharCode(10)));
+    await library.reload('intro-bayes');
+    await phone.sync();
+    await phone.sync();
+    expect(seen).toEqual([['intro-bayes']]);
+  });
+
+  it('imports a progress file: new events sync, and importing it again changes nothing', async () => {
+    const desk = client('desk');
+    await desk.record('intro-bayes', 'item_completed', { itemId: 'm1-reading' });
+    await desk.record('intro-bayes', 'item_completed', { itemId: 'm1-homework' });
+    const file = JSON.stringify(makeProgressExport((await desk.db.events.toArray()).map(({ synced: _s, ...e }) => e), '2026-12-09T10:00:00.000Z'));
+    online = false;
+    const phone = client('phone');
+    const parsed = parseProgressFile(file);
+    if (!parsed.ok) throw new Error(parsed.message);
+    expect(await phone.importEvents(parsed.events)).toBe(2);
+    expect(await phone.importEvents(parsed.events)).toBe(0);
+    expect(reduce(await phone.db.events.toArray())).toEqual(await stateOf(desk));
+    online = true;
+    await phone.sync();
+    expect(store.count()).toBe(2);
   });
 });

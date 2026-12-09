@@ -32,6 +32,7 @@ export type Route =
   | { name: 'attempt'; courseId: string; itemId: string; attemptId: string }
   | { name: 'add'; courseId: string | null }
   | { name: 'review'; courseId: string; itemId: string }
+  | { name: 'settings' }
   | { name: 'not-found' };
 
 export function matchRoute(full: string): Route {
@@ -45,6 +46,7 @@ export function matchRoute(full: string): Route {
     }
   });
   if (parts.length === 0) return { name: 'dashboard' };
+  if (parts[0] === 'settings' && parts.length === 1) return { name: 'settings' };
   if (parts[0] === 'add' && parts.length === 1) return { name: 'add', courseId: new URLSearchParams(search).get('course') || null };
   if (parts[0] === 'course' && parts.length === 4 && parts[3] === 'review') return { name: 'review', courseId: parts[1]!, itemId: parts[2]! };
   if (parts[0] === 'course' && parts.length === 2) return { name: 'course', courseId: parts[1]!, view };

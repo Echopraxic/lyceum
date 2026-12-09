@@ -1,12 +1,13 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import mammoth from 'mammoth';
 import { extensionOf } from '@lyceum/core';
 import { SourceChecker } from './crossref';
+import { deviceLabel } from './devices';
 import { MAX_FILE_BYTES } from './files';
-import { HttpError, planRequest, saveImport, type ImportRequest, type SaveRequest } from './importer';
+import { HttpError, planRequest, safeJoin, saveImport, type ImportRequest, type SaveRequest } from './importer';
 import type { CourseLibrary } from './library';
 import { loadReview, saveReview } from './review';
 import { SYNC_BATCH, type EventStore } from './store';
@@ -27,7 +28,12 @@ export interface AppOptions {
   sourceChecker?: SourceChecker;
   /** The clock, for .replaced/ timestamps (tests fix it). */
   now?: () => Date;
+  /** Finds this computer's Tailscale name; omitted in tests that don't need it. */
+  detectHost?: () => Promise<string | null>;
 }
+
+/** How often an unknown .ts.net address may trigger a new Tailscale lookup. */
+const REDETECT_MS = 30_000;
 
 const MAX_PASTE_CHARS = 5_000_000;
 
@@ -63,35 +69,61 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 20 * 1024 * 1024 });
 
   const localHosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`]);
-  const extraHosts = new Set((opts.extraHosts ?? []).map((h) => h.toLowerCase()));
-  const allowedOrigins = new Set([
-    ...[...localHosts].map((h) => `http://${h}`),
-    ...[...extraHosts].map((h) => `https://${h}`),
-    ...(opts.extraOrigins ?? []),
-  ]);
+  const extraHosts = new Set<string>();
+  const allowedOrigins = new Set([...[...localHosts].map((h) => `http://${h}`), ...(opts.extraOrigins ?? [])]);
+  const allowHost = (h: string) => {
+    extraHosts.add(h.toLowerCase());
+    allowedOrigins.add(`https://${h.toLowerCase()}`);
+  };
+  for (const h of opts.extraHosts ?? []) allowHost(h);
+
+  // This computer's Tailscale name, found at start and again when asked (Settings) or
+  // when a request arrives for an unknown .ts.net address.
+  let tailscaleName: string | null = null;
+  let lastDetect = 0;
+  const detect = async (): Promise<string | null> => {
+    if (!opts.detectHost) return null;
+    lastDetect = Date.now();
+    const name = await opts.detectHost().catch(() => null);
+    if (name) {
+      tailscaleName = name;
+      allowHost(name);
+    }
+    return name;
+  };
+  if (opts.detectHost) void detect();
+
+  // The last rejected request, shown in Settings to help set up the phone.
+  let lastRejected: { host: string; origin: string | null; at: string; reason: string } | null = null;
+  const reject = (reply: FastifyReply, host: string, origin: string | null, reason: string, message: string) => {
+    if (lastRejected?.host !== host || lastRejected.origin !== origin) app.log.warn(`Rejected a request: ${reason} (host ${host || 'none'}, origin ${origin ?? 'none'}).`);
+    if (!opts.logger && (lastRejected?.host !== host || lastRejected.origin !== origin)) console.warn(`Lyceum rejected a request: ${reason} (host ${host || 'none'}, origin ${origin ?? 'none'}).`);
+    lastRejected = { host, origin, at: new Date().toISOString(), reason };
+    return reply.code(403).send({ error: message });
+  };
 
   // Other websites open in the browser must not be able to call the API
   // (DNS rebinding through Host, cross-site requests through Origin).
   app.addHook('onRequest', async (req, reply) => {
     const host = (req.headers.host ?? '').toLowerCase();
-    if (!localHosts.has(host) && !extraHosts.has(hostName(host))) {
-      return reply.code(403).send({ error: 'This address is not allowed.' });
-    }
-    const origin = req.headers.origin;
-    if (origin && !allowedOrigins.has(origin.toLowerCase())) {
-      return reply.code(403).send({ error: 'Requests from other sites are not allowed.' });
-    }
+    const allowed = () => localHosts.has(host) || extraHosts.has(hostName(host));
+    if (!allowed() && hostName(host).endsWith('.ts.net') && opts.detectHost && Date.now() - lastDetect > REDETECT_MS) await detect();
+    const origin = req.headers.origin ?? null;
+    if (!allowed()) return reject(reply, host, origin, 'unknown address', 'This address is not allowed.');
+    if (origin && !allowedOrigins.has(origin.toLowerCase())) return reject(reply, host, origin, 'request from another site', 'Requests from other sites are not allowed.');
   });
 
   app.post('/api/sync', async (req, reply) => {
-    const body = req.body as { events?: unknown; cursor?: unknown } | null;
+    const body = req.body as { events?: unknown; cursor?: unknown; deviceId?: unknown } | null;
     const events = body?.events;
     const cursor = body?.cursor;
     if (!Array.isArray(events) || typeof cursor !== 'number' || !Number.isInteger(cursor) || cursor < 0) {
       return reply.code(400).send({ error: 'Expected { events: [], cursor: number }.' });
     }
     if (events.length > SYNC_BATCH) return reply.code(400).send({ error: `Send at most ${SYNC_BATCH} events at a time.` });
-    const result = store.insert(events, new Date().toISOString());
+    const receivedAt = new Date().toISOString();
+    const result = store.insert(events, receivedAt);
+    if (typeof body?.deviceId === 'string' && /^[\w-]{1,100}$/.test(body.deviceId)) store.touchDevice(body.deviceId, deviceLabel(req.headers['user-agent']), receivedAt);
     const page = store.since(cursor);
     return { events: page.events, cursor: page.cursor, more: page.more, courses: library.list(), rejected: result.rejected };
   });
@@ -99,6 +131,39 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   app.get('/api/courses', async () => ({ courses: library.list() }));
 
   app.get('/api/info', async () => ({ coursesDir: resolve(library.dir) }));
+
+  app.get('/api/devices', async () => ({ devices: store.devices() }));
+
+  const phoneInfo = () => ({
+    tailscaleName,
+    url: tailscaleName ? `https://${tailscaleName}` : null,
+    hosts: [...extraHosts],
+    detection: !!opts.detectHost,
+    lastRejected,
+  });
+  app.get('/api/phone', async () => phoneInfo());
+  app.post('/api/phone/detect', async () => {
+    await detect();
+    return phoneInfo();
+  });
+
+  // The files a course download stores: each course file with its size and change time.
+  app.get('/api/courses/:id/files', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const entry = library.get(id);
+    if (!entry) return reply.code(404).send({ error: 'No course with that ID.' });
+    const folder = library.folderOf(id);
+    const files = [];
+    for (const name of entry.files) {
+      try {
+        const st = statSync(safeJoin(folder, name));
+        if (st.size <= MAX_FILE_BYTES) files.push({ name, size: st.size, modified: Math.round(st.mtimeMs), html: extensionOf(name) === '.docx' });
+      } catch {
+        // Gone since the course was loaded; the next reload drops it.
+      }
+    }
+    return { id, version: entry.version, files };
+  });
 
   app.get('/api/courses/:id', async (req, reply) => {
     const { id } = req.params as { id: string };

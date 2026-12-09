@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { reduce, type Course, type State } from '@lyceum/core';
 import { openDb } from './db';
 import { SyncClient, type SyncStatus } from './sync';
+import { updateDownloads } from './downloads';
 
 
 /** How often to check for changed course folders while the app is open. */
@@ -29,7 +30,12 @@ function useLive<T>(query: () => Promise<T>, client: SyncClient): T | undefined 
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const client = useMemo(() => new SyncClient(openDb(), (url, init) => fetch(url, init)), []);
+  const client = useMemo(() => {
+    const c = new SyncClient(openDb(), (url, init) => fetch(url, init));
+    // Courses downloaded to this device follow changes on the computer.
+    c.onCoursesChanged = (ids) => updateDownloads(c.db, ids);
+    return c;
+  }, []);
   const [status, setStatus] = useState<SyncStatus>(client.getStatus());
   const events = useLive(() => client.db.events.toArray(), client);
   const stored = useLive(() => client.db.courses.toArray(), client);

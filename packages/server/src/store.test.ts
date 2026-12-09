@@ -96,3 +96,32 @@ describe('EventStore', () => {
     expect(reduce(s2.all())).toEqual(reduce(sent));
   });
 });
+
+describe('devices', () => {
+  it('records each device and its last sync', () => {
+    const s = open();
+    s.touchDevice('phone', 'Android · Chrome', '2026-12-09T08:00:00.000Z');
+    s.touchDevice('desktop', 'Windows · Edge', '2026-12-09T09:00:00.000Z');
+    s.touchDevice('phone', 'Android · Chrome', '2026-12-09T10:00:00.000Z');
+    expect(s.devices()).toEqual([
+      { id: 'phone', label: 'Android · Chrome', firstSeen: '2026-12-09T08:00:00.000Z', lastSync: '2026-12-09T10:00:00.000Z' },
+      { id: 'desktop', label: 'Windows · Edge', firstSeen: '2026-12-09T09:00:00.000Z', lastSync: '2026-12-09T09:00:00.000Z' },
+    ]);
+  });
+
+  it('upgrades a milestone 1 database without touching its events', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lyceum-store-'));
+    dirs.push(dir);
+    const path = join(dir, 'progress.db');
+    const v1 = open(path);
+    v1.insert(events(5), NOW);
+    v1.db.exec('DROP TABLE devices');
+    v1.db.pragma('user_version = 1');
+    v1.close();
+    const v2 = open(path);
+    expect(v2.db.pragma('user_version', { simple: true })).toBe(2);
+    expect(v2.all()).toEqual(events(5));
+    v2.touchDevice('phone', 'Android · Chrome', NOW);
+    expect(v2.devices()).toHaveLength(1);
+  });
+});

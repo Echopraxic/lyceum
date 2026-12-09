@@ -8,6 +8,7 @@ const SHOTS = join(import.meta.dirname, '..', 'test-results', 'screens');
 const WIDTHS = [
   { name: 'desktop', width: 1280, height: 860 },
   { name: 'phone', width: 390, height: 844 },
+  { name: 'small', width: 360, height: 780 },
 ];
 
 async function shot(page: Page, name: string, full = true) {

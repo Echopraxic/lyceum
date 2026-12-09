@@ -29,7 +29,8 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
 
   useEffect(() => {
     let alive = true;
-    const task = pdfjs.getDocument({ url });
+    // One whole-file request, so a copy downloaded to the phone (a full response in Cache Storage) works offline.
+    const task = pdfjs.getDocument({ url, disableRange: true, disableStream: true });
     task.promise
       .then((d) => {
         if (!alive) return;
@@ -41,7 +42,9 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
       })
       .catch((e: unknown) => {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : String(e));
+        const message = e instanceof Error ? e.message : String(e);
+        // Offline and not downloaded: say how to get it, not pdf.js's network error.
+        setError(/fetch|network|unexpected server response \(0\)/i.test(message) ? 'This file isn’t on this device. Download the course from its page while connected to the computer, then it opens offline.' : message);
         onReady();
       });
     return () => {

@@ -219,3 +219,26 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **The Tailscale address is detected.** At start (and again from Settings), the server asks the Tailscale CLI for this computer's `.ts.net` name and allows it in the Host and Origin checks. `LYCEUM_HOSTS` still works as an override.
 - **Downloaded courses update on sync.** When a downloaded course changes on the computer, the next sync fetches only the changed files. Downloading a course in the first place is still a button press.
 - **All of Settings is built now**: phone setup, devices and last sync, export and import of progress, and the theme.
+
+### Offline app
+
+- The service worker precaches the whole built app, fonts and the PDF worker included. An e2e test fails if any built file is left out.
+- Only `/api/files/` has an offline copy, in its own cache (`lyceum-files-v1`) that only the download code fills. Every other request goes to the network, so stale course lists or grades are never shown as current.
+- Downloads fetch with an `x-lyceum-download` header, which the service worker always sends to the network. Word files are stored twice: the file and its HTML layout.
+- PDFs open with range requests and streaming turned off, so the stored whole file works offline.
+- Downloading asks the browser to keep stored data (`storage.persist()`). Settings shows whether it agreed.
+- A new version shows an "Update ready" bar. It never appears on a reading, a test in progress or the review screen, so a reload can't interrupt work.
+- When the computer can't be reached, the sync label reads "Computer not reachable". Add course, Paste files and Review say they need the computer.
+
+### Tailscale and devices
+
+- Detection runs `tailscale status --json` (with `C:\Program Files\Tailscale\tailscale.exe` as a fallback) and reads `Self.DNSName`, with a 3-second limit. A request for an unknown `*.ts.net` host runs it again, at most every 30 seconds. `LYCEUM_TAILSCALE=off` turns it off (used by tests).
+- The last refused request (host or origin) is shown in Settings, to help with setup.
+- Settings says to use `tailscale serve`, never `funnel`, and that the computer's name appears in public certificate logs. Lyceum never runs either command.
+- Each device sends a random ID with its syncs. The server keeps a `devices` table (label from the browser's user agent, first seen, last sync) for the Devices list. It is not progress, so it is an ordinary table, not events.
+
+### Progress file and theme
+
+- Export writes every event on the device as JSON (`format: "lyceum-progress"`, `version: 1`). Import checks the whole file first and refuses it if anything is wrong; events already present are skipped, so importing twice changes nothing. Imported events sync like any others.
+- The theme (System, Light or Dark) is per device, kept in `localStorage`, never synced. A script in `index.html` sets it before the first paint.
+- Screens are checked at 360 px as well as 390 and 1280.

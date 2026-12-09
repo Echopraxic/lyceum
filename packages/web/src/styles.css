@@ -29,27 +29,26 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #151816;
-    --surface: #1c201e;
-    --surface-2: #222724;
-    --text: #e7e5df;
-    --muted: #a2a9a4;
-    --border: #2e3431;
-    --border-strong: #3d4541;
-    --accent: #84bba7;
-    --accent-hover: #9bcab8;
-    --accent-text: #0f1d18;
-    --accent-soft: #223029;
-    --danger: #f0a39b;
-    --danger-soft: #3a2422;
-    --warn: #e5c674;
-    --warn-soft: #352d18;
-    --focus: #84bba7;
-    --shadow: none;
-    color-scheme: dark;
-  }
+/* Dark colours. data-theme is set before the first paint (index.html) from the Settings choice or the system. */
+:root[data-theme='dark'] {
+  --page: #151816;
+  --surface: #1c201e;
+  --surface-2: #222724;
+  --text: #e7e5df;
+  --muted: #a2a9a4;
+  --border: #2e3431;
+  --border-strong: #3d4541;
+  --accent: #84bba7;
+  --accent-hover: #9bcab8;
+  --accent-text: #0f1d18;
+  --accent-soft: #223029;
+  --danger: #f0a39b;
+  --danger-soft: #3a2422;
+  --warn: #e5c674;
+  --warn-soft: #352d18;
+  --focus: #84bba7;
+  --shadow: none;
+  color-scheme: dark;
 }
 
 *,
@@ -1508,6 +1507,15 @@ a.item-title:hover {
 .gradebook-summary {
   padding: 20px 24px;
 }
+@media (max-width: 400px) {
+  .table th,
+  .table td {
+    padding: 8px 6px;
+  }
+  .gradebook-summary {
+    padding: 16px;
+  }
+}
 
 @media (max-width: 640px) {
   .result-grid {
@@ -2068,4 +2076,97 @@ a.item-title:hover {
 .review-row > .field,
 .review-options {
   min-width: 0;
+}
+
+/* ---------- Phone and settings (M6) ---------- */
+
+.update-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9375rem;
+}
+.update-bar .button {
+  min-height: 34px;
+  padding: 4px 14px;
+}
+.download-panel {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+.download-panel progress {
+  width: 200px;
+  max-width: 100%;
+  accent-color: var(--accent);
+}
+.download-done {
+  color: var(--accent);
+  font-weight: 600;
+}
+.settings-section {
+  padding: 20px 24px;
+  margin-top: 20px;
+}
+.settings-section p {
+  margin: 0 0 10px;
+}
+.settings-title {
+  font-family: var(--font-ui);
+  font-size: 1.0625rem;
+  margin: 0 0 10px;
+}
+.settings-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.settings-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.phone-address {
+  margin-top: 16px;
+}
+.phone-address strong {
+  overflow-wrap: anywhere;
+}
+.settings-list .meta {
+  white-space: nowrap;
+}
+.theme-choice {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.install-hint {
+  padding: 14px 18px;
+  margin-bottom: 24px;
+}
+.install-hint p {
+  margin: 0 0 8px;
+}
+@media (max-width: 640px) {
+  .settings-section {
+    padding: 16px;
+  }
+  .download-panel {
+    justify-items: start;
+  }
 }

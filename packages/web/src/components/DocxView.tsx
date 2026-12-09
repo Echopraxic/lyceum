@@ -63,7 +63,7 @@ export function DocxView({ url, onReady, fallback }: { url: string; onReady: () 
     return (
       <>
         <Notice kind="warn" title="Couldn't show the Word layout, so this is the plain text.">
-          <p>{load.message === 'Failed to fetch' ? 'The Lyceum server isn’t reachable.' : load.message}</p>
+          <p>{load.message === 'Failed to fetch' ? 'This file isn’t on this device. Download the course from its page while connected to the computer, then it opens offline.' : load.message}</p>
         </Notice>
         {fallback}
       </>

@@ -13,14 +13,14 @@ function ago(iso: string, now: number): string {
 }
 
 export function syncText(s: SyncStatus, now: number): { state: string; text: string } {
-  if (s.state === 'offline') return { state: 'offline', text: s.pending ? `Server not reachable · ${s.pending} change${s.pending === 1 ? '' : 's'} waiting` : 'Server not reachable' };
+  if (s.state === 'offline') return { state: 'offline', text: s.pending ? `Computer not reachable · ${s.pending} change${s.pending === 1 ? '' : 's'} waiting` : 'Computer not reachable' };
   if (s.state === 'error') return { state: 'error', text: 'Sync problem' };
   if (s.pending) return { state: 'pending', text: `${s.pending} change${s.pending === 1 ? '' : 's'} waiting` };
   if (s.lastSynced) return { state: 'ok', text: `Synced ${ago(s.lastSynced, now)}` };
   return { state: 'pending', text: 'Connecting…' };
 }
 
-export function Header({ current }: { current: 'courses' | 'add' | 'other' }) {
+export function Header({ current }: { current: 'courses' | 'add' | 'settings' | 'other' }) {
   const { status } = useApp();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -43,6 +43,9 @@ export function Header({ current }: { current: 'courses' | 'add' | 'other' }) {
         </Link>
         <Link href="/add" aria-current={current === 'add' ? 'page' : undefined}>
           Add course
+        </Link>
+        <Link href="/settings" aria-current={current === 'settings' ? 'page' : undefined}>
+          Settings
         </Link>
       </nav>
       <div className="sync-status" data-state={s.state} title={status.error ?? undefined} role="status" aria-live="polite">

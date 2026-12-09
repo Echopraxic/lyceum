@@ -157,3 +157,45 @@ describe('backups', () => {
     copy.close();
   });
 });
+
+describe('phone support', () => {
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+
+  it('records which devices sync, with a coarse label', async () => {
+    const a = app();
+    await a.inject({ method: 'POST', url: '/api/sync', headers: { ...HOST, 'user-agent': ANDROID }, payload: { events: [], cursor: 0, deviceId: 'phone-1' } });
+    await a.inject({ method: 'POST', url: '/api/sync', headers: HOST, payload: { events: [], cursor: 0 } });
+    await a.inject({ method: 'POST', url: '/api/sync', headers: HOST, payload: { events: [], cursor: 0, deviceId: '../bad id' } });
+    const res = await a.inject({ method: 'GET', url: '/api/devices', headers: HOST });
+    expect(res.json().devices).toEqual([{ id: 'phone-1', label: 'Android · Chrome', firstSeen: expect.any(String), lastSync: expect.any(String) }]);
+  });
+
+  it('allows the detected Tailscale address, and looks again for an unknown one', async () => {
+    let name: string | null = null;
+    let calls = 0;
+    const a = buildApp({ store, library, port: PORT, detectHost: async () => (calls++, name) });
+    const ts = { host: 'study-pc.tail1a2b.ts.net', origin: 'https://study-pc.tail1a2b.ts.net' };
+    const first = await a.inject({ method: 'GET', url: '/api/courses', headers: ts });
+    expect(first.statusCode).toBe(403);
+    const info = (await a.inject({ method: 'GET', url: '/api/phone', headers: HOST })).json();
+    expect(info.lastRejected).toMatchObject({ host: 'study-pc.tail1a2b.ts.net', reason: 'unknown address' });
+    // Tailscale is installed now; Settings asks again.
+    name = 'study-pc.tail1a2b.ts.net';
+    const again = (await a.inject({ method: 'POST', url: '/api/phone/detect', headers: HOST })).json();
+    expect(again).toMatchObject({ tailscaleName: name, url: `https://${name}` });
+    expect((await a.inject({ method: 'GET', url: '/api/courses', headers: ts })).statusCode).toBe(200);
+    // Another site's origin is still refused, and so is any other .ts.net name.
+    expect((await a.inject({ method: 'GET', url: '/api/courses', headers: { ...ts, origin: 'https://evil.example' } })).statusCode).toBe(403);
+    expect((await a.inject({ method: 'GET', url: '/api/courses', headers: { host: 'other.tail9.ts.net' } })).statusCode).toBe(403);
+    expect(calls).toBeLessThanOrEqual(3);
+  });
+
+  it('lists a course\'s files for download', async () => {
+    const res = await app().inject({ method: 'GET', url: '/api/courses/intro-bayes/files', headers: HOST });
+    const body = res.json();
+    expect(body.version).toEqual(expect.any(String));
+    expect(body.files.map((f: { name: string }) => f.name)).toContain('m1-reading.txt');
+    expect(body.files[0]).toMatchObject({ size: expect.any(Number), modified: expect.any(Number), html: false });
+    expect((await app().inject({ method: 'GET', url: '/api/courses/..%2F/files', headers: HOST })).statusCode).toBe(404);
+  });
+});

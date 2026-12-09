@@ -41,7 +41,7 @@ export class Server {
   async start() {
     this.child = spawn(process.execPath, [join(ROOT, 'packages/server/dist/main.js')], {
       // Crossref is never contacted from tests: an unreachable address unless a test brings its own stub.
-      env: { ...process.env, LYCEUM_CROSSREF: 'http://127.0.0.1:9', LYCEUM_PORT: String(this.port), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data, ...this.env },
+      env: { ...process.env, LYCEUM_CROSSREF: 'http://127.0.0.1:9', LYCEUM_TAILSCALE: 'off', LYCEUM_PORT: String(this.port), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data, ...this.env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';

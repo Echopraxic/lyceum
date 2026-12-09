@@ -210,3 +210,12 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - The reviewed copy is always `.reviewed.txt`, whatever the original's extension; an older one moves to `.replaced/`.
 - A PDF named as a test shows a message and empty cards.
 - Pasting and reviewing need the server; they don't work offline.
+
+## Milestone 6 (2026-12-09)
+
+### Learner's answers
+
+- **The phone is Android (Chrome).** Installing uses Chrome's install prompt; iPhone steps are not built.
+- **The Tailscale address is detected.** At start (and again from Settings), the server asks the Tailscale CLI for this computer's `.ts.net` name and allows it in the Host and Origin checks. `LYCEUM_HOSTS` still works as an override.
+- **Downloaded courses update on sync.** When a downloaded course changes on the computer, the next sync fetches only the changed files. Downloading a course in the first place is still a button press.
+- **All of Settings is built now**: phone setup, devices and last sync, export and import of progress, and the theme.

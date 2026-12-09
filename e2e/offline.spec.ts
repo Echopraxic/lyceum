@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, type Dirent } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ROOT, Server, addReadingFormats, copySample, tempDirs } from './helpers';
 
@@ -35,14 +35,20 @@ async function controlled(page: Page, url: string) {
 }
 
 test('the app is stored for offline use, including the PDF worker and the fonts', () => {
-  const sw = readFileSync(join(ROOT, 'packages/web/dist/sw.js'), 'utf8');
-  const urls = [...sw.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]!);
+  const dist = join(ROOT, 'packages/web/dist');
+  const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
+  const urls = new Set([...sw.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]!));
+  const built = (readdirSync(dist, { recursive: true, withFileTypes: true }) as Dirent[])
+    .filter((e) => e.isFile())
+    .map((e) => relative(dist, join(e.parentPath, e.name)).split(sep).join('/'));
+  // Not needed offline: source maps, the service worker itself, and KaTeX's .woff and .ttf
+  // fallbacks (browsers that run the app load the .woff2 listed first).
+  const needed = built.filter((f) => !/\.map$/.test(f) && f !== 'sw.js' && !/KaTeX_.*\.(woff|ttf)$/.test(f));
+  expect(needed.filter((f) => !urls.has(f))).toEqual([]);
   expect(urls).toContain('index.html');
-  expect(urls.some((u) => /pdf\.worker.*\.mjs$/.test(u))).toBe(true);
-  expect(urls.filter((u) => /KaTeX_.*\.woff2$/.test(u)).length).toBeGreaterThan(15);
-  expect(urls.some((u) => /\/index-.*\.js$/.test(u))).toBe(true);
-  expect(urls).toContain('manifest.webmanifest');
-  expect(urls).not.toContain(expect.stringMatching(/\.map$/));
+  expect([...urls].some((u) => /pdf\.worker.*\.mjs$/.test(u))).toBe(true);
+  expect([...urls].filter((u) => /KaTeX_.*\.woff2$/.test(u)).length).toBeGreaterThan(15);
+  expect([...urls].some((u) => /\.map$/.test(u))).toBe(false);
 });
 
 test('offline phone and desktop end with identical progress and grades', async ({ browser }) => {

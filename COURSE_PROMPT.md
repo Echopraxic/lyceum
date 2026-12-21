@@ -66,6 +66,7 @@ MINUTES: realistic minutes
 FILE: m1-test
 
 (more modules, then a last module holding one item with ITEM: final-exam, TYPE: final and FILE: final-exam)
+(a course with graded projects adds items with TYPE: project, written like homework but starting PROJECT:, and gives them a weight: WEIGHTS: homework 20, tests 30, projects 25, final 25)
 FILE END
 
 READING
@@ -87,7 +88,7 @@ LINK: DOI link, web address, or not available
 FILE END
 
 HOMEWORK, TEST OR FINAL
-(first line is HOMEWORK:, TEST: or FINAL: and the title; this shows all six question types)
+(first line is HOMEWORK:, PROJECT:, TEST: or FINAL: and the title; this shows all six question types)
 
 FILE START: m1-test
 TEST: title

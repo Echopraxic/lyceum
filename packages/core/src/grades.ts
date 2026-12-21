@@ -3,10 +3,25 @@ import type { Attempt, CourseState } from './reducer';
 import type { ItemType, Weights } from './types';
 
 export type Category = keyof Weights;
-export const CATEGORIES: readonly Category[] = ['homework', 'tests', 'final'];
+export const CATEGORIES: readonly Category[] = ['homework', 'tests', 'projects', 'final'];
 
-export function categoryOf(type: ItemType | Attempt['itemType'] | null): Category | null {
+/**
+ * The category an item counts in. Projects have their own category only when the course
+ * gives them a weight; otherwise (and when no weights are given) they count as homework.
+ */
+export function categoryOf(type: ItemType | Attempt['itemType'] | null, weights?: Weights): Category | null {
+  if (type === 'project') return weights?.projects === undefined ? 'homework' : 'projects';
   return type === 'homework' ? 'homework' : type === 'test' ? 'tests' : type === 'final' ? 'final' : null;
+}
+
+/** The categories a course's gradebook shows: projects only when WEIGHTS gives them a weight. */
+export function shownCategories(weights: Weights): Category[] {
+  return CATEGORIES.filter((c) => c !== 'projects' || weights.projects !== undefined);
+}
+
+/** Homework and projects count the best attempt; tests and the final count the first. */
+export function countsBestAttempt(type: ItemType | Attempt['itemType'] | null): boolean {
+  return type === 'homework' || type === 'project';
 }
 
 /** Letters on the percent as shown (rounded), so "90%" is never a B. */
@@ -41,14 +56,14 @@ export interface ItemGrade {
 }
 
 /**
- * The grade for one homework, test or final. Tests and the final count the first attempt
- * (retakes are practice); homework counts the best fully graded attempt. The rule comes from
+ * The grade for one homework, project, test or final. Tests and the final count the first attempt
+ * (retakes are practice); homework and projects count the best fully graded attempt. The rule comes from
  * the itemType stored with the first attempt, so a later plan edit cannot change it.
  */
 export function itemGrade(cs: CourseState | undefined, itemId: string): ItemGrade {
   const list = (cs?.attempts ?? []).filter((a) => a.itemId === itemId);
   if (list.length === 0) return { itemId, state: 'none', counting: null, attempts: [] };
-  const firstOnly = list[0]!.itemType !== 'homework';
+  const firstOnly = !countsBestAttempt(list[0]!.itemType);
   const attempts: ScoredAttempt[] = list.map((attempt, i) => ({
     attempt,
     score: scoreAttempt(attempt, cs),
@@ -100,19 +115,19 @@ export interface CourseGrade {
  * count. If every graded category has weight 0, all graded points are pooled instead.
  */
 export function courseGrade(items: readonly GradedItem[], cs: CourseState | undefined, weights: Weights): CourseGrade {
-  const categories = Object.fromEntries(CATEGORIES.map((c) => [c, { earned: 0, possible: 0, percent: null, weight: weights[c] }])) as Record<
+  const categories = Object.fromEntries(CATEGORIES.map((c) => [c, { earned: 0, possible: 0, percent: null, weight: weights[c] ?? 0 }])) as Record<
     Category,
     CategoryGrade
   >;
   const grades: Record<string, ItemGrade> = {};
   let pending = 0;
   for (const item of items) {
-    if (!categoryOf(item.type)) continue;
+    if (!categoryOf(item.type, weights)) continue;
     const g = itemGrade(cs, item.id);
     grades[item.id] = g;
     if (g.state === 'pending') pending++;
     if (!g.counting) continue;
-    const cat = categoryOf(g.attempts[0]!.attempt.itemType)!;
+    const cat = categoryOf(g.attempts[0]!.attempt.itemType, weights)!;
     categories[cat].earned += g.counting.score.earned;
     categories[cat].possible += g.counting.score.possible;
   }

@@ -8,7 +8,7 @@ function line(label: string, value: string): string {
 }
 
 export function formatWeights(w: CoursePlan['weights']): string {
-  return `homework ${w.homework}, tests ${w.tests}, final ${w.final}`;
+  return `homework ${w.homework}, tests ${w.tests}, ${w.projects === undefined ? '' : `projects ${w.projects}, `}final ${w.final}`;
 }
 
 export function serializePlan(plan: CoursePlan): string {

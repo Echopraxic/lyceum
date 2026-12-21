@@ -13,6 +13,7 @@ export const PLAN_VOCAB: Vocabulary = {
 const ITEM_TYPES: Record<string, ItemType> = {
   reading: 'reading', read: 'reading', lesson: 'reading',
   homework: 'homework', assignment: 'homework', exercises: 'homework', 'problem set': 'homework',
+  project: 'project', 'project check-in': 'project',
   test: 'test', quiz: 'test', 'module test': 'test',
   final: 'final', 'final exam': 'final', 'final-exam': 'final', exam: 'test',
 };
@@ -42,8 +43,9 @@ export function parseWeights(s: string): Weights | null {
   const homework = get(/homework\s*:?\s*(\d+(?:\.\d+)?)/i);
   const tests = get(/\btests?\s*:?\s*(\d+(?:\.\d+)?)/i);
   const final = get(/final(?:\s+exam)?\s*:?\s*(\d+(?:\.\d+)?)/i);
-  if (homework === null && tests === null && final === null) return null;
-  return { homework: homework ?? 0, tests: tests ?? 0, final: final ?? 0 };
+  const projects = get(/\bprojects?\s*:?\s*(\d+(?:\.\d+)?)/i);
+  if (homework === null && tests === null && final === null && projects === null) return null;
+  return { homework: homework ?? 0, tests: tests ?? 0, final: final ?? 0, ...(projects === null ? {} : { projects }) };
 }
 
 export function parsePlan(raw: string, fileName = 'course-plan'): Parsed<CoursePlan> {
@@ -61,7 +63,7 @@ export function parsePlan(raw: string, fileName = 'course-plan'): Parsed<CourseP
 
   const finishItem = () => {
     if (!item) return;
-    if (!itemFields.has('type')) err(`item ${item.id}: add a TYPE line (reading, homework, test or final).`);
+    if (!itemFields.has('type')) err(`item ${item.id}: add a TYPE line (reading, homework, project, test or final).`);
     item = null;
   };
 
@@ -133,7 +135,7 @@ export function parsePlan(raw: string, fileName = 'course-plan'): Parsed<CourseP
         else if (f.name === 'type') {
           const t = parseItemType(f.value);
           if (t) item.type = t;
-          else err(`item ${item.id}: TYPE "${f.value}" is not reading, homework, test or final.`, f.line);
+          else err(`item ${item.id}: TYPE "${f.value}" is not reading, homework, project, test or final.`, f.line);
         } else if (f.name === 'minutes') {
           const m = parseMinutes(f.value);
           if (m) item.minutes = m;
@@ -150,5 +152,8 @@ export function parsePlan(raw: string, fileName = 'course-plan'): Parsed<CourseP
 
   if (!plan.title) warn(`no COURSE line; the folder name is used as the title.`);
   if (seenIds.size === 0) err(`no ITEM lines were found.`);
+  if (plan.weights.projects === undefined && plan.modules.some((m) => m.items.some((i) => i.type === 'project'))) {
+    warn(`WEIGHTS gives no projects weight, so project items count as homework. Add one, for example "homework 20, tests 30, projects 25, final 25".`);
+  }
   return { value: plan, issues };
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   applyCorrection,
   attemptCode,
+  countsBestAttempt,
   buildGradingPrompt,
   formatGrade,
   itemGrade,
@@ -81,11 +82,11 @@ export function ResultsPage({ courseId, itemId, attemptId }: { courseId: string;
         </div>
         <div className="score-tags">
           {scored.counting && <span className="tag tag-accent">Counts toward your grade</span>}
-          {!scored.counting && attempt.itemType !== 'homework' && !scored.practice && score.pending && (
+          {!scored.counting && !countsBestAttempt(attempt.itemType) && !scored.practice && score.pending && (
             <span className="tag tag-accent">Counts once graded</span>
           )}
           {scored.practice && <span className="tag">Practice</span>}
-          {!scored.counting && !scored.practice && attempt.itemType === 'homework' && grade.counting && <span className="tag">Not your best attempt</span>}
+          {!scored.counting && !scored.practice && countsBestAttempt(attempt.itemType) && grade.counting && <span className="tag">Not your best attempt</span>}
         </div>
       </div>
       {!course && <Notice kind="warn" title="This course is no longer in the courses folder.">These results are kept.</Notice>}
@@ -110,7 +111,7 @@ export function ResultsPage({ courseId, itemId, attemptId }: { courseId: string;
         <>
           <div className="result-actions">
             <Link className="button" href={itemPath(course.id, item.id)}>
-              {attempt.itemType === 'homework' ? 'Try again' : 'Practice retake'}
+              {countsBestAttempt(attempt.itemType) ? 'Try again' : 'Practice retake'}
             </Link>
             <Link className="button button-secondary" href={coursePath(course.id)}>
               Back to the course

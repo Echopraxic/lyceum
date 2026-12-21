@@ -1,5 +1,5 @@
-export type ItemType = 'reading' | 'homework' | 'test' | 'final';
-export type AssessmentKind = 'homework' | 'test' | 'final';
+export type ItemType = 'reading' | 'homework' | 'project' | 'test' | 'final';
+export type AssessmentKind = 'homework' | 'project' | 'test' | 'final';
 export type QuestionType = 'choice' | 'multiple' | 'truefalse' | 'number' | 'short' | 'written';
 
 export interface Issue {
@@ -17,6 +17,8 @@ export interface Weights {
   homework: number;
   tests: number;
   final: number;
+  /** Absent when WEIGHTS gives no projects weight: project items then count as homework. */
+  projects?: number;
 }
 
 export interface PlanItem {

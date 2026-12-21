@@ -6,7 +6,7 @@ import { docxReviewLines, MAX_FILE_BYTES } from './files';
 import { courseFolder, HttpError, safeJoin, writeAtomic } from './importer';
 import type { CourseLibrary } from './library';
 
-const ASSESSMENT = new Set(['homework', 'test', 'final']);
+const ASSESSMENT = new Set(['homework', 'project', 'test', 'final']);
 export const MAX_REVIEW_BYTES = 2 * 1024 * 1024;
 
 export interface ReviewData {

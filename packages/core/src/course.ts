@@ -87,7 +87,7 @@ export interface Course {
   items: CourseItem[];
 }
 
-const ASSESSMENT_TYPES: ReadonlySet<ItemType> = new Set(['homework', 'test', 'final']);
+const ASSESSMENT_TYPES: ReadonlySet<ItemType> = new Set(['homework', 'project', 'test', 'final']);
 
 /** Build a course from its folder name and files. Never rejects; problems become issues. */
 export function buildCourse(id: string, rawFiles: readonly CourseFile[]): Course {

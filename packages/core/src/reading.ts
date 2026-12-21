@@ -63,7 +63,7 @@ export function parseReading(raw: string, fileName: string): Parsed<Reading> {
 export function detectFileKind(raw: string): 'assessment' | 'reading' {
   const tokens = tokenize(raw, ASSESSMENT_VOCAB, { foldAll: true });
   const first = tokens[0];
-  if (first && first.kind === 'label' && (first.name === 'test' || first.name === 'homework' || first.name === 'final')) {
+  if (first && first.kind === 'label' && (first.name === 'test' || first.name === 'homework' || first.name === 'project' || first.name === 'final')) {
     return 'assessment';
   }
   // A reading with HEADING or SOURCE labels stays a reading even if it has worked

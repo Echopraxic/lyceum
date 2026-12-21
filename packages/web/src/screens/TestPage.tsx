@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatGrade, itemGrade, parseNumber, questionHash, type AnswerValue, type Course, type CourseItem, type CourseState, type Question } from '@lyceum/core';
+import { countsBestAttempt, formatGrade, itemGrade, parseNumber, questionHash, type AnswerValue, type Course, type CourseItem, type CourseState, type Question } from '@lyceum/core';
 import type { useApp } from '../app-state';
 import type { Draft } from '../db';
 import { discardDraft, isBlankAnswer, loadDraft, reconcileDraft, saveAnswers, startDraft } from '../drafts';
@@ -26,7 +26,7 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
   const questions = item.assessment?.questions ?? [];
   const totalPoints = questions.reduce((s, q) => s + q.points, 0);
   const grade = itemGrade(cs, item.id);
-  const isHomework = item.type === 'homework';
+  const isHomework = countsBestAttempt(item.type);
 
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
@@ -146,7 +146,7 @@ export function TestPage({ course, item, cs, client }: { course: Course; item: C
       await client.record(course.id, 'attempt_submitted', {
         attemptId: draft.attemptId,
         itemId: item.id,
-        itemType: item.type as 'homework' | 'test' | 'final',
+        itemType: item.type as 'homework' | 'project' | 'test' | 'final',
         answers: all,
         questions,
       });

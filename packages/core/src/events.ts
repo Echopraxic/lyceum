@@ -66,7 +66,7 @@ export const payloadSchemas = {
     attemptId: z.string().min(1),
     itemId: z.string().min(1),
     /** Category at submission: decides best-attempt vs first-attempt grading. */
-    itemType: z.enum(['homework', 'test', 'final']),
+    itemType: z.enum(['homework', 'project', 'test', 'final']),
     /** Keys are question numbers as strings. */
     answers: z.record(z.string(), AnswerValue),
     questions: z.array(QuestionSnapshot),

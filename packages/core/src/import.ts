@@ -85,7 +85,7 @@ export interface ImportPreview {
   course: Course | null;
 }
 
-const ASSESSMENT = new Set(['homework', 'test', 'final']);
+const ASSESSMENT = new Set(['homework', 'project', 'test', 'final']);
 
 function sameText(a: string | null | undefined, b: string): boolean {
   return a != null && a.replace(/\r\n?/g, '\n').replace(/\s+$/, '') === b.replace(/\s+$/, '');

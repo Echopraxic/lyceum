@@ -242,3 +242,13 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - Export writes every event on the device as JSON (`format: "lyceum-progress"`, `version: 1`). Import checks the whole file first and refuses it if anything is wrong; events already present are skipped, so importing twice changes nothing. Imported events sync like any others.
 - The theme (System, Light or Dark) is per device, kept in `localStorage`, never synced. A script in `index.html` sets it before the first paint.
 - Screens are checked at 360 px as well as 390 and 1280.
+
+## Projects category (2026-12-21)
+
+The learner asked for coding projects to carry their own weight in a new course, separate from homework.
+
+- A plan item can have `TYPE: project` (also read: "project check-in"). Its file starts with `PROJECT:`, though `HOMEWORK:` also works, with the usual mismatch warning.
+- Projects count the best fully graded attempt, like homework. A project's attempts store `itemType: "project"`.
+- `WEIGHTS` reads an optional `projects N`. When it is there, the gradebook shows a Projects row and project items are pooled there.
+- When `WEIGHTS` gives no projects weight, project items count as homework, and the plan gets a warning suggesting a weight. Courses without project items grade exactly as before, and their gradebook has no Projects row.
+- Older devices that have not updated would refuse a `project` attempt from sync, so update the phone app after the computer.

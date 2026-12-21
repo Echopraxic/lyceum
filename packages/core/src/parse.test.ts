@@ -83,6 +83,19 @@ FILE: m1-test.docx
     expect(parseWeights('Homework: 30%, Test: 50%, Final exam: 20%')).toEqual({ homework: 30, tests: 50, final: 20 });
     expect(parseWeights('homework 50, tests 50')).toEqual({ homework: 50, tests: 50, final: 0 });
     expect(parseWeights('nonsense')).toBeNull();
+    expect(parseWeights('homework 20, tests 30, projects 25, final 25')).toEqual({ homework: 20, tests: 30, projects: 25, final: 25 });
+    expect(parseWeights('Homework: 20%, Project: 25%, Tests: 30%, Final exam: 25%')).toEqual({ homework: 20, tests: 30, projects: 25, final: 25 });
+    expect(parseWeights('homework 20, tests 30, final 25')).not.toHaveProperty('projects');
+  });
+
+  it('reads project items and warns when WEIGHTS gives them no weight', () => {
+    const base = 'COURSE: X\nMODULE 1: M\nITEM: p1\nTYPE: project\n';
+    const withWeight = parsePlan('WEIGHTS: homework 20, tests 30, projects 25, final 25\n' + base);
+    expect(withWeight.value.modules[0]!.items[0]!.type).toBe('project');
+    expect(withWeight.issues).toEqual([]);
+    const without = parsePlan('WEIGHTS: homework 40, tests 40, final 20\n' + base);
+    expect(without.issues.map((i) => i.message).join(' ')).toMatch(/project items count as homework/);
+    expect(parsePlan(serializePlan(withWeight.value)).value).toEqual(withWeight.value);
   });
 
   it('round-trips through the serializer', () => {
@@ -174,6 +187,7 @@ TOLERANCE: ±0.5`,
     );
     expect(errors(issues)).toEqual([]);
     expect(value.kind).toBe('homework');
+    expect(parseAssessment('PROJECT: Check-in\nQUESTION 1: Why?\nTYPE: written\nPOINTS: 5', 'p').value.kind).toBe('project');
     expect(value.questions).toMatchObject([
       { type: 'multiple', points: 1, answer: ['A', 'C'] },
       { type: 'truefalse', answer: false },
@@ -371,6 +385,7 @@ LINK: not available`;
   it('detects tests by their first line or their questions', () => {
     expect(detectFileKind('TEST: x\nQUESTION 1: y')).toBe('assessment');
     expect(detectFileKind('**FINAL:** x')).toBe('assessment');
+    expect(detectFileKind('PROJECT: x\nQUESTION 1: y')).toBe('assessment');
     expect(detectFileKind('QUESTION 1: y\nANSWER: B')).toBe('assessment');
     expect(detectFileKind('HEADING: x\nText')).toBe('reading');
     expect(detectFileKind('Question 1: is this a test? No, it is prose.')).toBe('reading');

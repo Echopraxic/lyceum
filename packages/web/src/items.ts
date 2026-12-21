@@ -5,7 +5,7 @@ export const isTracked = (item: CourseItem): boolean => item.type !== null;
 
 export const isAssessment = (item: CourseItem): boolean => categoryOf(item.type) !== null;
 
-const LABELS: Record<ItemType, string> = { reading: 'Reading', homework: 'Homework', test: 'Test', final: 'Final exam' };
+const LABELS: Record<ItemType, string> = { reading: 'Reading', homework: 'Homework', project: 'Project', test: 'Test', final: 'Final exam' };
 
 export function typeLabel(type: ItemType | null): string {
   return type ? LABELS[type] : 'Item';

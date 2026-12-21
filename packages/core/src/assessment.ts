@@ -5,7 +5,7 @@ import type { Assessment, AssessmentKind, Issue, Option, Parsed, Question, Quest
 
 export const ASSESSMENT_VOCAB: Vocabulary = {
   plain: new Set([
-    'test', 'homework', 'final', 'type', 'points', 'answer', 'tolerance', 'explanation', 'accept',
+    'test', 'homework', 'project', 'final', 'type', 'points', 'answer', 'tolerance', 'explanation', 'accept',
     'model answer', 'rubric', 'code',
   ]),
   withArg: new Map([
@@ -14,7 +14,7 @@ export const ASSESSMENT_VOCAB: Vocabulary = {
   ]),
 };
 
-const HEADER_KINDS: Record<string, AssessmentKind> = { test: 'test', homework: 'homework', final: 'final' };
+const HEADER_KINDS: Record<string, AssessmentKind> = { test: 'test', homework: 'homework', project: 'project', final: 'final' };
 
 const QUESTION_TYPES: Record<string, QuestionType> = {
   choice: 'choice', single: 'choice', 'single choice': 'choice', 'multiple choice': 'choice', mcq: 'choice', mc: 'choice',

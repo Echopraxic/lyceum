@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import {
-  CATEGORIES,
+  countsBestAttempt,
   courseGrade,
+  shownCategories,
   courseProgress,
   formatGrade,
   isDone,
@@ -31,7 +32,7 @@ export function issueText(i: Issue): string {
   return `${where}: ${i.message}`;
 }
 
-const CATEGORY_LABEL: Record<Category, string> = { homework: 'Homework', tests: 'Tests', final: 'Final exam' };
+const CATEGORY_LABEL: Record<Category, string> = { homework: 'Homework', tests: 'Tests', projects: 'Projects', final: 'Final exam' };
 
 export function gradeLabel(g: ItemGrade | undefined): string | null {
   if (!g || g.state === 'none') return null;
@@ -219,8 +220,9 @@ function ItemRow({
 
 function Gradebook({ course, grade }: { course: Course; grade: CourseGrade }) {
   const items = course.items.filter(isAssessment);
-  if (items.length === 0) return <p className="meta">This course has no homework, tests or final exam.</p>;
-  const used = CATEGORIES.filter((c) => grade.categories[c].percent !== null);
+  if (items.length === 0) return <p className="meta">This course has no homework, projects, tests or final exam.</p>;
+  const shown = shownCategories(course.plan.weights);
+  const used = shown.filter((c) => grade.categories[c].percent !== null);
   return (
     <>
       <section className="section card gradebook-summary" aria-labelledby="course-grade-title">
@@ -243,7 +245,7 @@ function Gradebook({ course, grade }: { course: Course; grade: CourseGrade }) {
             </tr>
           </thead>
           <tbody>
-            {CATEGORIES.map((c) => {
+            {shown.map((c) => {
               const cat = grade.categories[c];
               return (
                 <tr key={c}>
@@ -256,7 +258,7 @@ function Gradebook({ course, grade }: { course: Course; grade: CourseGrade }) {
             })}
           </tbody>
         </table>
-        {used.length > 0 && used.length < 3 && grade.percent !== null && (
+        {used.length > 0 && used.length < shown.length && grade.percent !== null && (
           <p className="meta">Categories with nothing graded are left out, and the others are scaled up to fill their weight.</p>
         )}
       </section>
@@ -285,7 +287,7 @@ function Gradebook({ course, grade }: { course: Course; grade: CourseGrade }) {
                       <Link href={itemPath(course.id, it.id)}>{it.title}</Link>
                     </th>
                     <td>{typeLabel(it.type)}</td>
-                    <td>{it.type === 'homework' ? 'Best attempt' : 'First attempt'}</td>
+                    <td>{countsBestAttempt(it.type) ? 'Best attempt' : 'First attempt'}</td>
                     <td>
                       {counting ? (
                         <Link href={attemptPath(course.id, it.id, counting.attempt.attemptId)}>{gradeLabel(g)}</Link>

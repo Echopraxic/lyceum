@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventEnvelope } from './events';
-import { courseGrade, formatGrade, itemGrade, letterGrade, type GradedItem } from './grades';
+import { courseGrade, formatGrade, itemGrade, letterGrade, shownCategories, type GradedItem } from './grades';
 import type { QuestionSnapshot } from './events';
 import { reduce } from './reducer';
 import { questionHash } from './text';
@@ -14,7 +14,7 @@ function ev(type: string, payload: unknown, at: string): EventEnvelope {
   return { id: `e${String(n).padStart(4, '0')}`, deviceId: 'd', courseId: 'c', at, type, payload } as EventEnvelope;
 }
 const day = (d: number) => `2026-01-${String(d).padStart(2, '0')}T10:00:00Z`;
-function attempt(id: string, itemId: string, itemType: 'homework' | 'test' | 'final', answers: Record<string, unknown>, d: number, questions = [q1]) {
+function attempt(id: string, itemId: string, itemType: 'homework' | 'test' | 'final' | 'project', answers: Record<string, unknown>, d: number, questions = [q1]) {
   return ev('attempt_submitted', { attemptId: id, itemId, itemType, answers, questions }, day(d));
 }
 const grade = (attemptId: string, question: number, score: number, d: number) =>
@@ -150,5 +150,51 @@ describe('courseGrade', () => {
   it('ignores attempts for items no longer in the plan', () => {
     const cs = reduce([attempt('x', 'gone', 'test', { '1': 'B' }, 1)]).courses.c;
     expect(courseGrade(items, cs, weights).percent).toBeNull();
+  });
+});
+
+describe('projects', () => {
+  const items: GradedItem[] = [
+    { id: 'hw1', type: 'homework' },
+    { id: 'p1', type: 'project' },
+    { id: 't1', type: 'test' },
+  ];
+  const big: QuestionSnapshot = { ...q1, number: 1, points: 16 };
+
+  it('counts the best attempt, like homework', () => {
+    const cs = reduce([attempt('a', 'p1', 'project', { '1': 'B' }, 1), attempt('b', 'p1', 'project', { '1': 'A' }, 2)]).courses.c;
+    const g = itemGrade(cs, 'p1');
+    expect(g.counting?.attempt.attemptId).toBe('b');
+    expect(g.attempts.some((a) => a.practice)).toBe(false);
+  });
+
+  it('is its own category when WEIGHTS gives a projects weight', () => {
+    const cs = reduce([
+      attempt('a', 'hw1', 'homework', { '1': 'A' }, 1), // 4/4
+      attempt('b', 'p1', 'project', { '1': 'B' }, 1, [big]), // 0/16
+      attempt('c', 't1', 'test', { '1': 'A' }, 1), // 4/4
+    ]).courses.c;
+    const g = courseGrade(items, cs, { homework: 20, tests: 30, projects: 25, final: 25 });
+    expect(g.categories.homework.percent).toBe(100);
+    expect(g.categories.projects.percent).toBe(0);
+    expect(g.categories.projects.weight).toBe(25);
+    // (20*100 + 30*100 + 25*0) / 75
+    expect(g.percent).toBeCloseTo(66.667, 2);
+  });
+
+  it('pools into homework when WEIGHTS gives no projects weight', () => {
+    const cs = reduce([
+      attempt('a', 'hw1', 'homework', { '1': 'A' }, 1), // 4/4
+      attempt('b', 'p1', 'project', { '1': 'B' }, 1, [big]), // 0/16
+    ]).courses.c;
+    const g = courseGrade(items, cs, { homework: 40, tests: 40, final: 20 });
+    expect(g.categories.homework.percent).toBe(20);
+    expect(g.categories.projects.percent).toBeNull();
+    expect(g.percent).toBe(20);
+  });
+
+  it('shows the projects row only when the course weights projects', () => {
+    expect(shownCategories({ homework: 40, tests: 40, final: 20 })).toEqual(['homework', 'tests', 'final']);
+    expect(shownCategories({ homework: 20, tests: 30, projects: 25, final: 25 })).toEqual(['homework', 'tests', 'projects', 'final']);
   });
 });

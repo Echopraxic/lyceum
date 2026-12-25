@@ -2,12 +2,13 @@ import { liveQuery } from 'dexie';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { reduce, type Course, type State } from '@lyceum/core';
 import { openDb } from './db';
+import { appFetch, isNative } from './native';
 import { SyncClient, type SyncStatus } from './sync';
 import { updateDownloads } from './downloads';
 
 
-/** How often to check for changed course folders while the app is open. */
-const POLL_MS = 3000;
+/** How often to check for changed course folders while the app is open. The phone checks less often, to save battery. */
+const POLL_MS = isNative() ? 30_000 : 3000;
 
 interface AppData {
   client: SyncClient;
@@ -31,7 +32,7 @@ function useLive<T>(query: () => Promise<T>, client: SyncClient): T | undefined 
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const client = useMemo(() => {
-    const c = new SyncClient(openDb(), (url, init) => fetch(url, init));
+    const c = new SyncClient(openDb(), appFetch);
     // Courses downloaded to this device follow changes on the computer.
     c.onCoursesChanged = (ids) => updateDownloads(c.db, ids);
     return c;

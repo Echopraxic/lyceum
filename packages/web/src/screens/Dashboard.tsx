@@ -9,12 +9,13 @@ import { useToday } from '../use-today';
 import { EmptyState, Loading, Notice, ProgressBar } from '../components/States';
 import { Link, addPath, coursePath } from '../router';
 import { isThisComputer, useInstall } from '../pwa';
+import { appFetch, isNative, nativeInfo } from '../native';
 
 function useCoursesDir(): string | null {
   const [dir, setDir] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch('/api/info')
+    appFetch('/api/info')
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { coursesDir?: string } | null) => alive && setDir(j?.coursesDir ?? null))
       .catch(() => {});
@@ -44,7 +45,20 @@ export function Dashboard() {
     body = <Loading label="Loading your courses…" />;
   } else if (courses.length === 0) {
     body =
-      status.state === 'offline' && !status.lastSynced ? (
+      isNative() && !nativeInfo().paired ? (
+        <EmptyState title="Connect to your computer">
+          <p>Your courses come from Lyceum on your computer. Pair this phone with it once, then they appear here.</p>
+          <p>
+            <Link className="button" href="/settings">
+              Pair with your computer
+            </Link>
+          </p>
+        </EmptyState>
+      ) : isNative() && status.state === 'offline' ? (
+        <Notice kind="error" title="Your computer isn't reachable.">
+          <p>Start Lyceum on the computer, and connect this phone to the same Wi-Fi. Your courses then appear here.</p>
+        </Notice>
+      ) : status.state === 'offline' && !status.lastSynced ? (
         <Notice kind="error" title="The Lyceum server isn't reachable.">
           <p>Start it on your computer with <code>npm start</code>, then reload this page.</p>
         </Notice>

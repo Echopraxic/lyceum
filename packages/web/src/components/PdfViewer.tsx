@@ -1,5 +1,7 @@
-import * as pdfjs from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { isNative } from '../native';
+// The legacy build: the standard one needs a browser engine newer than many phones have.
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loading, Notice } from './States';
 
@@ -121,11 +123,15 @@ export function PdfViewer({ url, title, initialPage, onReady, onPage }: Props) {
     return (
       <Notice kind="error" title="This PDF couldn't be opened.">
         <p>{error}</p>
-        <p>
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            Open the file in a new tab
-          </a>
-        </p>
+        {isNative() ? (
+          <p>Download the course from its page while this phone can reach your computer, then the PDF opens offline.</p>
+        ) : (
+          <p>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              Open the file in a new tab
+            </a>
+          </p>
+        )}
       </Notice>
     );
   if (!doc) return <Loading label="Opening the PDF…" />;

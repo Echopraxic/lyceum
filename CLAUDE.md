@@ -14,6 +14,7 @@ node scripts/make-review-fixtures.ts   # regenerate fixtures/messy-tests, then s
 node scripts/strip-docx-metadata.ts <folder>   # blank author names in .docx before committing
 node scripts/make-icons.ts   # regenerate the app icons in packages/web/public
 npm start                   # build if needed, start http://localhost:8420, open the browser
+node scripts/build-apk.mjs  # build the Android app: android/dist/lyceum.apk (tools and signing key: see DECISIONS.md; --debug for a debuggable one)
 npm run build               # build the web app (Vite) and bundle the server (esbuild)
 npm run test:e2e            # Playwright: builds, then tests e2e/ against temporary folders; screenshots in test-results/screens
 ```
@@ -34,8 +35,9 @@ Do not add these or lay groundwork for them: accounts, sharing, hosting, AI API 
 
 - `packages/core/src`: `text` (normalizing, typography folding, hashing), `number`, `tokenize` (labels, markdown stripping, CODE blocks), `plan`, `assessment`, `reading`, `serialize`, `course` (file resolution, building a course), `events` (zod schemas), `reducer`.
 - `packages/core/src` also: `progress` (done, next unfinished, course progress), `math` ($ and $$ splitting), `rich` (CODE blocks in question text), `grading` (scoring, corrections), `grades` (item and course grades, letters), `written` (grading prompt and reply parser), `pace` (schedule, status, suggestions, today's plan), `import` (planning a paste), `sources` (DOIs, title matching), `review` (guessing questions, review cards, LLM prompt), `progress-file` (progress export and import).
-- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `importer` (the only code that writes into courses/), `review`, `crossref`, `backup`, `devices` (device labels), `tailscale` (finding the .ts.net name), `main`.
-- `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `drafts` (test answers in progress), `dates` and `use-today` (local calendar), `app-state`, `router`, `use-position`, `pwa` (install, update), `sw` (service worker), `downloads` and `files-cache` (courses on this device), `theme`, `screens/`, `components/`, `styles.css`.
+- `packages/server/src`: `files` (.docx/.txt/.md to text, loading a course folder), `store` (SQLite event store), `library` (course folder watcher), `app` (HTTP API and static files), `importer` (the only code that writes into courses/), `review`, `crossref`, `backup`, `devices` (device labels), `wifi` (the HTTPS listener for paired phones, off by default), `certificate` (its self-signed certificate), `main`.
+- `packages/web/src`: `db` (Dexie), `sync` (SyncClient), `drafts` (test answers in progress), `dates` and `use-today` (local calendar), `app-state`, `router`, `use-position`, `pwa` (install, update), `native` (the bridge to the Android app), `sw` (service worker), `downloads` and `files-cache` (courses on this device), `theme`, `screens/`, `components/`, `styles.css`.
+- `android/`: the sideloaded Android app, a WebView around the built web app (`MainActivity`) and the paired computer (`Computer`).
 - `e2e/`: Playwright tests, including the M2 and M3 "done when" checks, the pacing flows (fixed clock) and the offline phone check (two browser contexts).
 - `fixtures/sample-course/intro-bayes`: the sample course in .txt; `fixtures/sample-course-docx`: generated Word-damaged copies; `fixtures/sample-course-word` and `-gdocs`: copies saved by the real apps (tested when present). `fixtures/messy-tests`: three messy Word tests for the review screen; `fixtures/chat-replies`: a hand-made chat reply for paste import.
 - A test in `packages/server/src/core-purity.test.ts` fails if core gains file, network, DOM, clock or random access.

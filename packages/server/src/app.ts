@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
@@ -11,6 +11,7 @@ import { HttpError, planRequest, safeJoin, saveImport, type ImportRequest, type 
 import type { CourseLibrary } from './library';
 import { loadReview, saveReview } from './review';
 import { SYNC_BATCH, type EventStore } from './store';
+import type { WifiAccess } from './wifi';
 
 export interface AppOptions {
   store: EventStore;
@@ -18,22 +19,15 @@ export interface AppOptions {
   /** Built web app to serve; omitted in API-only tests. */
   webDir?: string;
   port: number;
-  /** Extra host names allowed in Host/Origin, e.g. the computer's .ts.net name (M6). */
-  extraHosts?: string[];
-  /** Extra full origins allowed, e.g. the Vite dev server. */
-  extraOrigins?: string[];
   logger?: boolean;
   /** COURSE_PROMPT.md, served by the "Get course prompt" button. */
   coursePromptPath?: string;
   sourceChecker?: SourceChecker;
   /** The clock, for .replaced/ timestamps (tests fix it). */
   now?: () => Date;
-  /** Finds this computer's Tailscale name; omitted in tests that don't need it. */
-  detectHost?: () => Promise<string | null>;
+  /** Access for paired phones over home Wi-Fi; omitted in tests that don't need it. */
+  wifi?: WifiAccess;
 }
-
-/** How often an unknown .ts.net address may trigger a new Tailscale lookup. */
-const REDETECT_MS = 30_000;
 
 const MAX_PASTE_CHARS = 5_000_000;
 
@@ -57,48 +51,19 @@ const CONTENT_TYPES: Record<string, string> = {
   '.map': 'application/json',
 };
 
-/** "host" or "host:port" -> lowercase host name without port. */
-function hostName(hostHeader: string): string {
-  const h = hostHeader.trim().toLowerCase();
-  if (h.startsWith('[')) return h.slice(0, h.indexOf(']') + 1);
-  return h.split(':')[0] ?? '';
-}
-
 export function buildApp(opts: AppOptions): FastifyInstance {
   const { store, library, port } = opts;
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 20 * 1024 * 1024 });
 
   const localHosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`]);
-  const extraHosts = new Set<string>();
-  const allowedOrigins = new Set([...[...localHosts].map((h) => `http://${h}`), ...(opts.extraOrigins ?? [])]);
-  const allowHost = (h: string) => {
-    extraHosts.add(h.toLowerCase());
-    allowedOrigins.add(`https://${h.toLowerCase()}`);
-  };
-  for (const h of opts.extraHosts ?? []) allowHost(h);
+  const allowedOrigins = new Set([...localHosts].map((h) => `http://${h}`));
 
-  // This computer's Tailscale name, found at start and again when asked (Settings) or
-  // when a request arrives for an unknown .ts.net address.
-  let tailscaleName: string | null = null;
-  let lastDetect = 0;
-  const detect = async (): Promise<string | null> => {
-    if (!opts.detectHost) return null;
-    lastDetect = Date.now();
-    const name = await opts.detectHost().catch(() => null);
-    if (name) {
-      tailscaleName = name;
-      allowHost(name);
-    }
-    return name;
-  };
-  if (opts.detectHost) void detect();
-
-  // The last rejected request, shown in Settings to help set up the phone.
-  let lastRejected: { host: string; origin: string | null; at: string; reason: string } | null = null;
+  // Each new kind of refused request is logged once, not on every repeat.
+  let lastRejected: { host: string; origin: string | null } | null = null;
   const reject = (reply: FastifyReply, host: string, origin: string | null, reason: string, message: string) => {
     if (lastRejected?.host !== host || lastRejected.origin !== origin) app.log.warn(`Rejected a request: ${reason} (host ${host || 'none'}, origin ${origin ?? 'none'}).`);
     if (!opts.logger && (lastRejected?.host !== host || lastRejected.origin !== origin)) console.warn(`Lyceum rejected a request: ${reason} (host ${host || 'none'}, origin ${origin ?? 'none'}).`);
-    lastRejected = { host, origin, at: new Date().toISOString(), reason };
+    lastRejected = { host, origin };
     return reply.code(403).send({ error: message });
   };
 
@@ -106,10 +71,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   // (DNS rebinding through Host, cross-site requests through Origin).
   app.addHook('onRequest', async (req, reply) => {
     const host = (req.headers.host ?? '').toLowerCase();
-    const allowed = () => localHosts.has(host) || extraHosts.has(hostName(host));
-    if (!allowed() && hostName(host).endsWith('.ts.net') && opts.detectHost && Date.now() - lastDetect > REDETECT_MS) await detect();
     const origin = req.headers.origin ?? null;
-    if (!allowed()) return reject(reply, host, origin, 'unknown address', 'This address is not allowed.');
+    if (!localHosts.has(host)) return reject(reply, host, origin, 'unknown address', 'This address is not allowed.');
     if (origin && !allowedOrigins.has(origin.toLowerCase())) return reject(reply, host, origin, 'request from another site', 'Requests from other sites are not allowed.');
   });
 
@@ -134,17 +97,29 @@ export function buildApp(opts: AppOptions): FastifyInstance {
 
   app.get('/api/devices', async () => ({ devices: store.devices() }));
 
-  const phoneInfo = () => ({
-    tailscaleName,
-    url: tailscaleName ? `https://${tailscaleName}` : null,
-    hosts: [...extraHosts],
-    detection: !!opts.detectHost,
-    lastRejected,
+  // Wi-Fi access for the phone app. Only the computer itself may see or change it.
+  const wifi = (req: FastifyRequest): WifiAccess => {
+    if (!opts.wifi) throw new HttpError(404, 'Wi-Fi access is not available.');
+    if (opts.wifi.isFromWifi(req.raw)) throw new HttpError(403, 'Change this on the computer.');
+    return opts.wifi;
+  };
+  app.get('/api/wifi', async (req) => wifi(req).status());
+  app.post('/api/wifi', async (req) => {
+    const access = wifi(req);
+    const enabled = (req.body as { enabled?: unknown } | null)?.enabled;
+    if (typeof enabled !== 'boolean') throw new HttpError(400, 'Expected { enabled: true or false }.');
+    await access.setEnabled(enabled);
+    return access.status();
   });
-  app.get('/api/phone', async () => phoneInfo());
-  app.post('/api/phone/detect', async () => {
-    await detect();
-    return phoneInfo();
+  app.post('/api/wifi/pair', async (req) => {
+    const pairing = wifi(req).startPairing();
+    if (!pairing) throw new HttpError(409, 'Turn on Wi-Fi access and connect this computer to your network first.');
+    return pairing;
+  });
+  app.post('/api/wifi/phones/:id/remove', async (req) => {
+    const access = wifi(req);
+    if (!access.removePhone((req.params as { id: string }).id)) throw new HttpError(404, 'That phone is not in the list.');
+    return access.status();
   });
 
   // The files a course download stores: each course file with its size and change time.

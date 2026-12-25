@@ -100,6 +100,18 @@ export class SyncClient {
     this.setStatus({ pending: await this.db.events.where('synced').equals(0).count() });
   }
 
+  /**
+   * Start over with a newly paired computer: send every event again and ask for all of
+   * its events. Both sides skip what they already have, so nothing is lost or doubled.
+   */
+  async resetForNewComputer(): Promise<void> {
+    await this.db.transaction('rw', this.db.events, this.db.meta, async () => {
+      await this.db.events.toCollection().modify({ synced: 0 });
+      await setMeta(this.db, 'cursor', 0);
+    });
+    await this.refreshPending();
+  }
+
   /** Record an event on this device, then sync in the background. */
   async record<T extends EventType>(courseId: string, type: T, payload: Payload<T>): Promise<EventEnvelope> {
     const event: EventEnvelope = { id: uuid(), deviceId: await this.deviceId(), courseId, at: this.now().toISOString(), type, payload };

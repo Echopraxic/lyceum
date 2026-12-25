@@ -28,7 +28,7 @@ The MVP is done when the learner can:
 
 ### Not in the MVP
 
-Accounts, sharing, hosting, AI API calls, a course editor, video, streaks or points, spaced repetition, notifications, app-store apps, scanned-document OCR, and tests made from PDFs (PDFs are readings only). Do not add these or lay groundwork for them.
+Accounts, sharing, hosting, AI API calls, a course editor, video, streaks or points, spaced repetition, notifications, app-store apps (the sideloaded Android app in section 9 is not one), scanned-document OCR, and tests made from PDFs (PDFs are readings only). Do not add these or lay groundwork for them.
 
 ## 2. Architecture
 
@@ -38,9 +38,9 @@ Free LLM chat --paste or save--> courses/ folder
                             Node server (computer)
                      parses files, stores progress in SQLite
                           |                      |
-               http://localhost:8420     Tailscale Serve (HTTPS)
+               http://localhost:8420     Home Wi-Fi (HTTPS, paired phones)
                           |                      |
-                  Desktop browser        Installed phone app (PWA)
+                  Desktop browser        Android app (sideloaded)
                                           offline copy of courses
 ```
 
@@ -216,7 +216,7 @@ PUT  /api/review/:id/:name reviewed test
 
 The server numbers events as received; `cursor` is the last number the device has seen. Inserts ignore IDs already present, so repeating a sync is harmless. Sync on open, on return to the foreground, on reconnect and after each event. Do not rely on background sync: iOS does not support it. Process in batches of 500.
 
-Back up `progress.db` daily to `data/backups/` using SQLite's backup function, keeping 14. Settings has **Export progress** and **Import progress** as JSON; this is also the fallback for moving progress without Tailscale.
+Back up `progress.db` daily to `data/backups/` using SQLite's backup function, keeping 14. Settings has **Export progress** and **Import progress** as JSON; this is also the fallback for moving progress without Wi-Fi sync.
 
 ## 5. Pacing
 
@@ -315,13 +315,13 @@ Look: a quiet study tool. Good reading typography, one accent color, plenty of s
 
 ## 9. Phone
 
-**Offline apps need HTTPS.** Browsers block service workers on addresses like `http://192.168.1.5`, so opening the app over home Wi-Fi will not work offline. Use Tailscale, which is free for personal use and gives the computer a private HTTPS address:
+**Offline apps need HTTPS.** Browsers block service workers on addresses like `http://192.168.1.5`, so a page opened over home Wi-Fi will not work offline. The phone therefore gets a small Android app, installed from a file, that holds its own copy of the web app and syncs with the computer over home Wi-Fi. No account, no outside service, no extra program on the computer:
 
-1. Install Tailscale on the computer and phone; sign in to the same account.
-2. On the computer: `tailscale serve --bg 8420`. Approve HTTPS if prompted. Use `serve`, never `funnel`, which is public.
-3. Open the printed `https://....ts.net` address on the phone and add it to the home screen.
+1. Build the app on the computer: `node scripts/build-apk.mjs`. Copy `android/dist/lyceum.apk` to the phone and open it to install.
+2. On the computer, in Settings > Phone setup, let paired phones reach Lyceum over Wi-Fi and choose **Pair a phone**.
+3. In the app, scan the code (or paste it as text). Pairing is done once.
 
-Settings > Phone setup shows these steps. Note there that the computer's name appears in public certificate logs, so it should not be sensitive.
+Settings > Phone setup turns Wi-Fi access on and off, shows the pairing code and lists paired phones, each with a Remove button. Away from home the app works offline and syncs on return.
 
 Requirements:
 
@@ -333,8 +333,9 @@ Requirements:
 
 ## 10. Safety
 
-- Server listens on `127.0.0.1` only.
-- Check `Host` and `Origin` against localhost and the configured `.ts.net` name, so other websites cannot call the API.
+- The web server listens on `127.0.0.1` only.
+- Check `Host` and `Origin` against localhost, so other websites cannot call the API.
+- Phones use a separate HTTPS listener, off until turned on in Settings. It answers only paired phones, each with its own key; the app accepts only this computer's certificate. A pairing code works once, for ten minutes.
 - Sanitize all document HTML with DOMPurify. No remote images or scripts from documents; links open in a new tab with `noopener`.
 - Treat imported filenames as hostile: letters, digits, dots, hyphens and underscores only; no leading dot; the resolved path must stay in the course folder.
 - Limit files to 50 MB.
@@ -360,7 +361,7 @@ Work in order. Each ends with passing tests, a demo to the learner and a commit.
 
 **The desktop MVP is usable here. Use it for a week on a real course before M6.**
 
-**M6. Phone.** PWA, downloads, offline use, sync status, Tailscale setup, phone layouts.
+**M6. Phone.** PWA, downloads, offline use, sync status, phone setup, phone layouts.
 *Done when:* in airplane mode the phone can open a downloaded course, read and take a test; meanwhile different work happens on desktop; after reconnecting, both show identical progress and grades. Repeating a sync changes nothing. Check on the learner's real phone.
 
 ## 12. Working rules for Claude Code

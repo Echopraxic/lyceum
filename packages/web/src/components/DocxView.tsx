@@ -1,3 +1,4 @@
+import { appFetch } from '../native';
 import DOMPurify from 'dompurify';
 import { useEffect, useState } from 'react';
 import { Loading, Notice } from './States';
@@ -41,7 +42,7 @@ export function DocxView({ url, onReady, fallback }: { url: string; onReady: () 
   useEffect(() => {
     let alive = true;
     setLoad({ state: 'loading' });
-    fetch(url)
+    appFetch(url)
       .then(async (r) => {
         if (!r.ok) throw new Error(`The server answered ${r.status}.`);
         const j = (await r.json()) as { html: string };

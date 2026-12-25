@@ -19,6 +19,7 @@ function apply(theme: Theme) {
   const dark = theme === 'dark' || (theme === 'system' && !!media()?.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#151816' : '#FBF9F4'));
+  window.LyceumAndroid?.theme(dark);
 }
 
 export function applyTheme(theme: Theme) {

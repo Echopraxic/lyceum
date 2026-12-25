@@ -49,7 +49,18 @@ for (const scheme of ['light', 'dark'] as const) {
         for (const name of ['Phone setup', 'This device', 'Devices', 'Progress', 'Appearance']) {
           await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
         }
-        await expect(page.getByText('Looking for Tailscale is turned off.')).toBeVisible();
+        // Wi-Fi access is off until turned on; then a phone can be paired by code.
+        const access = page.getByRole('checkbox', { name: 'Let paired phones reach Lyceum over Wi-Fi' });
+        await expect(access).not.toBeChecked();
+        await expect(page.getByText('Off. Nothing else on your network can reach Lyceum.')).toBeVisible();
+        await access.click();
+        await expect(access).toBeChecked();
+        await page.getByRole('button', { name: 'Pair a phone' }).click();
+        await expect(page.getByRole('img', { name: 'Pairing code to scan with the Lyceum app' })).toBeVisible();
+        await noSidewaysScroll(page);
+        await shot(page, `${prefix}-settings-pairing`);
+        await access.click();
+        await expect(access).not.toBeChecked();
         await expect(page.getByText('Introduction to Bayesian Statistics')).toBeVisible();
         await noSidewaysScroll(page);
         await shot(page, `${prefix}-settings`);

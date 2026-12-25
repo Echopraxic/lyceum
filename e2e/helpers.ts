@@ -22,7 +22,8 @@ export function copySample(coursesDir: string, name = 'intro-bayes') {
 
 export const MESSY = join(ROOT, 'fixtures', 'messy-tests');
 
-let nextPort = 8460;
+// Each Playwright worker gets its own hundred, so `--workers=3` works.
+let nextPort = 8500 + 100 * Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 
 export class Server {
   private child: ChildProcess | null = null;
@@ -41,7 +42,7 @@ export class Server {
   async start() {
     this.child = spawn(process.execPath, [join(ROOT, 'packages/server/dist/main.js')], {
       // Crossref is never contacted from tests: an unreachable address unless a test brings its own stub.
-      env: { ...process.env, LYCEUM_CROSSREF: 'http://127.0.0.1:9', LYCEUM_TAILSCALE: 'off', LYCEUM_PORT: String(this.port), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data, ...this.env },
+      env: { ...process.env, LYCEUM_CROSSREF: 'http://127.0.0.1:9', LYCEUM_PORT: String(this.port), LYCEUM_WIFI_PORT: String(this.port + 1000), LYCEUM_COURSES: this.courses, LYCEUM_DATA: this.data, ...this.env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';

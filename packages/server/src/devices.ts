@@ -14,6 +14,6 @@ export function deviceLabel(userAgent: string | undefined): string {
             : /Linux/i.test(ua)
               ? 'Linux'
               : 'Unknown system';
-  const browser = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'browser';
+  const browser = /LyceumApp/.test(ua) ? 'Lyceum app' : /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'browser';
   return `${os} · ${browser}`;
 }

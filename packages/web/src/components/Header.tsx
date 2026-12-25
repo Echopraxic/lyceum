@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../app-state';
+import { isNative, nativeInfo } from '../native';
 import { Link } from '../router';
 import type { SyncStatus } from '../sync';
 
@@ -27,7 +28,7 @@ export function Header({ current }: { current: 'courses' | 'add' | 'settings' | 
     const t = window.setInterval(() => setNow(Date.now()), 30000);
     return () => window.clearInterval(t);
   }, []);
-  const s = syncText(status, now);
+  const s = isNative() && !nativeInfo().paired ? { state: 'offline', text: 'Not paired yet' } : syncText(status, now);
   return (
     <header className="site-header">
       <Link href="/" className="brand" aria-label="Lyceum, your courses">

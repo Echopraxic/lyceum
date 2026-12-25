@@ -6,6 +6,7 @@ import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import type { DownloadRecord, LyceumDb } from './db';
 import { FILES_CACHE } from './files-cache';
+import { appFetch } from './native';
 
 export interface RemoteFile {
   name: string;
@@ -35,7 +36,7 @@ export function planUpdate(stored: DownloadRecord['files'], remote: readonly Rem
 }
 
 async function listFiles(courseId: string): Promise<{ version: string; files: RemoteFile[] } | null> {
-  const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/files`, { cache: 'no-store' });
+  const res = await appFetch(`/api/courses/${encodeURIComponent(courseId)}/files`, { cache: 'no-store' });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The computer answered ${res.status}.`);
   return (await res.json()) as { version: string; files: RemoteFile[] };
@@ -43,7 +44,7 @@ async function listFiles(courseId: string): Promise<{ version: string; files: Re
 
 async function store(cache: Cache, courseId: string, f: RemoteFile): Promise<void> {
   for (const url of urlsFor(courseId, f)) {
-    const res = await fetch(url, { headers: { 'x-lyceum-download': '1' }, cache: 'no-store' });
+    const res = await appFetch(url, { headers: { 'x-lyceum-download': '1' }, cache: 'no-store' });
     if (!res.ok) throw new Error(`Couldn't download ${f.name} (the computer answered ${res.status}).`);
     await cache.put(url, res);
   }

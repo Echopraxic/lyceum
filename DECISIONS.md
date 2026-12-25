@@ -105,7 +105,7 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - **Course changes reach open pages by polling.** Each sync reply includes every course's version (a hash of the parser version and each file's name, size and modified time). The app syncs every 3 seconds while visible, on focus, when the network returns and after each event, and refetches a course whose version changed. This is how a dropped-in folder appears without a restart. No WebSocket.
 - **The server is bundled with esbuild** to `packages/server/dist/main.js` (core imports have no file extensions, so Node can't run the TypeScript sources directly). Fastify, chokidar, better-sqlite3, mammoth and zod stay external. `npm start` rebuilds the server or web app when any source file is newer than the build.
 - **Backups**: once per local day, `data/backups/progress-YYYY-MM-DD.db` via SQLite's online backup; the newest 14 are kept.
-- **Security**: the server listens on 127.0.0.1 only and refuses requests whose Host or Origin isn't this server (extra names through `LYCEUM_HOSTS` / `LYCEUM_ORIGINS`, for the M6 phone setup). Files are served only if they are in the course's file list and resolve inside the course folder.
+- **Security**: the server listens on 127.0.0.1 only and refuses requests whose Host or Origin isn't this server (`LYCEUM_HOSTS` and `LYCEUM_ORIGINS`, once planned for the phone, were removed on 2026-12-24). Files are served only if they are in the course's file list and resolve inside the course folder.
 - **Environment overrides** (used by the e2e tests): `LYCEUM_PORT`, `LYCEUM_COURSES`, `LYCEUM_DATA`, `LYCEUM_WEB`.
 
 ## Milestone 3 (2026-12-08)
@@ -216,7 +216,7 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 ### Learner's answers
 
 - **The phone is Android (Chrome).** Installing uses Chrome's install prompt; iPhone steps are not built.
-- **The Tailscale address is detected.** At start (and again from Settings), the server asks the Tailscale CLI for this computer's `.ts.net` name and allows it in the Host and Origin checks. `LYCEUM_HOSTS` still works as an override.
+- *(Superseded 2026-12-24, see Android app.)* **The Tailscale address is detected.** At start (and again from Settings), the server asks the Tailscale CLI for this computer's `.ts.net` name and allows it in the Host and Origin checks. `LYCEUM_HOSTS` still works as an override.
 - **Downloaded courses update on sync.** When a downloaded course changes on the computer, the next sync fetches only the changed files. Downloading a course in the first place is still a button press.
 - **All of Settings is built now**: phone setup, devices and last sync, export and import of progress, and the theme.
 
@@ -231,6 +231,8 @@ Choices made where BUILD_GUIDE.md was silent or ambiguous. Newest at the bottom 
 - When the computer can't be reached, the sync label reads "Computer not reachable". Add course, Paste files and Review say they need the computer.
 
 ### Tailscale and devices
+
+The Tailscale parts below were removed on 2026-12-24 (see Android app). The devices table stays.
 
 - Detection runs `tailscale status --json` (with `C:\Program Files\Tailscale\tailscale.exe` as a fallback) and reads `Self.DNSName`, with a 3-second limit. A request for an unknown `*.ts.net` host runs it again, at most every 30 seconds. `LYCEUM_TAILSCALE=off` turns it off (used by tests).
 - The last refused request (host or origin) is shown in Settings, to help with setup.
@@ -252,3 +254,33 @@ The learner asked for coding projects to carry their own weight in a new course,
 - `WEIGHTS` reads an optional `projects N`. When it is there, the gradebook shows a Projects row and project items are pooled there.
 - When `WEIGHTS` gives no projects weight, project items count as homework, and the plan gets a warning suggesting a weight. Courses without project items grade exactly as before, and their gradebook has no Projects row.
 - Older devices that have not updated would refuse a `project` attempt from sync, so update the phone app after the computer.
+
+## Android app instead of Tailscale (2026-12-24)
+
+### Learner's answers
+
+- **Tailscale is replaced.** The learner wanted no account, no company in the middle, no extra program running and few setup steps.
+- **Sync over home Wi-Fi only.** Away from home, the phone works from its own copy and syncs on return.
+- **A sideloaded APK is fine.** It is not an app-store app, so the "Not in the MVP" list still holds.
+
+### The app
+
+- `android/` is one Java activity around Android's WebView, with no libraries and no Gradle. The web app is copied into the APK, so the phone runs the same code as the desktop.
+- The page lives at `https://lyceum.internal`, an address answered entirely inside the app. Being HTTPS, it keeps the service worker, Cache Storage and IndexedDB working as before. Everything else is blocked; tapped links open in the phone's browser.
+- GET `/api/` requests are passed on natively. POSTs go through a small bridge (`packages/web/src/native.ts`), because WebView does not show request bodies.
+- Android 8 (API 26) or later. pdf.js is its legacy build, because the standard one failed on a phone whose WebView was a few versions old.
+- Export and import of progress still work as the way to move progress by hand.
+
+### Wi-Fi access on the computer
+
+- The web server still listens on 127.0.0.1 only. Phones get a second listener, HTTPS on the port after it (8421, or `LYCEUM_WIFI_PORT`), **off until turned on** in Settings.
+- The certificate is self-signed and made on the computer (`data/wifi-certificate.json`). The pairing code carries its fingerprint, and the app accepts only that certificate.
+- A pairing code works once, for ten minutes. Each phone gets its own key; the computer stores only a hash of it (`data/wifi.json`). Removing a phone in Settings ends its access at once.
+- Paired phones can't change Wi-Fi settings, make pairing codes or remove phones. The web app itself is not served over Wi-Fi.
+- After pairing, the phone sends all its events and asks for all of the computer's. Events already present are skipped, so pairing again is harmless.
+- The phone syncs every 30 seconds while open instead of every 3, to save battery.
+
+### Building it
+
+- `node scripts/build-apk.mjs` calls the Android command-line tools directly. It looks for them through `JAVA_HOME` and `ANDROID_HOME`, then in `%LOCALAPPDATA%\Lyceum\jdk` and `%LOCALAPPDATA%\Lyceum\android-sdk`. It needs a JDK (17 or later), `platforms;android-35` and `build-tools;35.0.1`.
+- The signing key is made on first use in `data/android/`, which is never committed. **Back it up:** Android installs an update only if it is signed with the same key. Without it, the app has to be uninstalled first, which deletes the progress on the phone that has not synced.

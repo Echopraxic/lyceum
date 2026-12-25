@@ -1,5 +1,5 @@
 // Export and import of progress as JSON (guide section 4): the fallback for moving
-// progress without Tailscale. The file is every event; importing adds the ones a
+// progress without a connection. The file is every event; importing adds the ones a
 // device doesn't have, so importing the same file twice changes nothing.
 import { EventEnvelope } from './events';
 

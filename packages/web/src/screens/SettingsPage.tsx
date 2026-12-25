@@ -4,18 +4,12 @@ import { api } from '../api';
 import { useApp } from '../app-state';
 import { formatBytes, removeDownload } from '../downloads';
 import { isStandalone, isThisComputer, useInstall } from '../pwa';
+import { ComputerLink, PhoneSetup } from '../components/PhoneSetup';
 import { Notice } from '../components/States';
+import { isNative, nativeInfo, saveFile } from '../native';
 import { setTheme, storedTheme, type Theme } from '../theme';
 import { liveQuery } from 'dexie';
 import type { DownloadRecord } from '../db';
-
-interface PhoneInfo {
-  tailscaleName: string | null;
-  url: string | null;
-  hosts: string[];
-  detection: boolean;
-  lastRejected: { host: string; origin: string | null; at: string; reason: string } | null;
-}
 
 interface Device {
   id: string;
@@ -27,71 +21,6 @@ interface Device {
 function when(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-}
-
-function PhoneSetup() {
-  const [info, setInfo] = useState<PhoneInfo | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const load = async (again = false) => {
-    setBusy(true);
-    setError('');
-    try {
-      setInfo(again ? await api<PhoneInfo>('/api/phone/detect', {}) : await api<PhoneInfo>('/api/phone'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  useEffect(() => {
-    void load(true);
-  }, []);
-
-  return (
-    <section className="card settings-section" aria-labelledby="phone-title">
-      <h2 className="settings-title" id="phone-title">
-        Phone setup
-      </h2>
-      <p>The phone reaches this computer through Tailscale, which gives the computer a private HTTPS address. Offline use needs HTTPS, so the address on your home Wi-Fi won’t work.</p>
-      <ol className="steps">
-        <li>Install Tailscale on this computer and on the phone, and sign in to the same account on both.</li>
-        <li>
-          On this computer, run <code>tailscale serve --bg 8420</code> and approve HTTPS if asked. Use <code>serve</code>, never <code>funnel</code>: funnel puts Lyceum on the public internet.
-        </li>
-        <li>On the phone, open the address below in Chrome, then choose Install app (or Add to Home screen) from Chrome’s menu.</li>
-      </ol>
-      {error && <p className="field-error">{error}</p>}
-      {info && (
-        <div className="phone-address">
-          {info.url ? (
-            <p>
-              Phone address: <strong className="code-inline">{info.url}</strong>
-            </p>
-          ) : (
-            <p className="meta">{info.detection ? 'Tailscale wasn’t found on this computer yet.' : 'Looking for Tailscale is turned off.'}</p>
-          )}
-          <p>
-            <button type="button" className="button button-secondary" onClick={() => void load(true)} disabled={busy}>
-              {busy ? 'Looking…' : 'Look for Tailscale again'}
-            </button>
-          </p>
-          {info.lastRejected && (
-            <p className="meta">
-              Last refused request: {info.lastRejected.reason}, address <code>{info.lastRejected.host || 'none'}</code>
-              {info.lastRejected.origin && (
-                <>
-                  , from <code>{info.lastRejected.origin}</code>
-                </>
-              )}{' '}
-              ({when(info.lastRejected.at)}).
-            </p>
-          )}
-        </div>
-      )}
-      <p className="meta">The computer’s name is part of its address and appears in public certificate logs, so it shouldn’t be anything private. Rename the computer in Tailscale if needed.</p>
-    </section>
-  );
 }
 
 function ThisDevice() {
@@ -130,14 +59,14 @@ function ThisDevice() {
           </button>
         </p>
       ) : isThisComputer() ? (
-        <p className="meta">This is the computer Lyceum runs on. Install the app on your phone from the phone address.</p>
+        <p className="meta">This is the computer Lyceum runs on. Your phone uses the Lyceum Android app; see Phone setup above.</p>
       ) : (
         <p className="meta">To install, choose Install app or Add to Home screen from Chrome’s menu.</p>
       )}
       {storage && (
         <p className="meta">
           Using {formatBytes(storage.usage)} of storage.{' '}
-          {storage.persisted ? 'The browser keeps this data.' : 'The browser may clear this data if space runs low; downloading a course asks it to keep it.'}
+          {isNative() ? 'It stays until you uninstall the app or clear its data.' : storage.persisted ? 'The browser keeps this data.' : 'The browser may clear this data if space runs low; downloading a course asks it to keep it.'}
         </p>
       )}
       <h3 className="import-subtitle">Downloaded courses</h3>
@@ -208,10 +137,17 @@ function Progress() {
   const exportFile = async () => {
     const events: EventEnvelope[] = (await client.db.events.toArray()).map(({ synced: _s, ...e }) => e);
     const now = new Date();
-    const blob = new Blob([JSON.stringify(makeProgressExport(events, now.toISOString()), null, 1)], { type: 'application/json' });
+    const text = JSON.stringify(makeProgressExport(events, now.toISOString()), null, 1);
+    const fileName = `lyceum-progress-${now.toISOString().slice(0, 10)}.json`;
+    if (isNative()) {
+      const saved = await saveFile(fileName, text);
+      setMessage(saved ? { kind: 'info', text: `Exported ${events.length} event${events.length === 1 ? '' : 's'}.` } : { kind: 'error', text: 'The file was not saved.' });
+      return;
+    }
+    const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `lyceum-progress-${now.toISOString().slice(0, 10)}.json`;
+    a.download = fileName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setMessage({ kind: 'info', text: `Exported ${events.length} event${events.length === 1 ? '' : 's'}.` });
@@ -235,7 +171,7 @@ function Progress() {
       <h2 className="settings-title" id="progress-title">
         Progress
       </h2>
-      <p>Export saves all your progress on this device as a file. Importing a file adds what this device doesn’t have yet, so importing it twice changes nothing. Use this to move progress without Tailscale.</p>
+      <p>Export saves all your progress on this device as a file. Importing a file adds what this device doesn’t have yet, so importing it twice changes nothing. Use this as a backup, or to move progress when the phone can’t reach the computer.</p>
       <p className="settings-actions">
         <button type="button" className="button button-secondary" onClick={() => void exportFile()}>
           Export progress
@@ -303,12 +239,12 @@ export function SettingsPage() {
   return (
     <main id="main" className="page page-narrow">
       <h1 className="page-title">Settings</h1>
-      {status.state === 'offline' && (
+      {status.state === 'offline' && !(isNative() && !nativeInfo().paired) && (
         <Notice kind="warn" title="Your computer isn’t reachable.">
-          <p>Phone setup and the device list need the computer. Everything else here works on this device.</p>
+          <p>The device list needs the computer. Everything else here works on this device.</p>
         </Notice>
       )}
-      <PhoneSetup />
+      {isNative() ? <ComputerLink /> : isThisComputer() && <PhoneSetup />}
       <ThisDevice />
       <Devices />
       <Progress />

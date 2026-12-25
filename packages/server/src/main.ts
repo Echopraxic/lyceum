@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { scheduleBackups } from './backup';
 import { SourceChecker } from './crossref';
-import { detectTailscaleName } from './tailscale';
 import { CourseLibrary } from './library';
 import { EventStore } from './store';
+import { WifiAccess } from './wifi';
 
 // Built to packages/server/dist/main.js; the repo root is three levels up.
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,8 +16,7 @@ const port = Number(process.env.LYCEUM_PORT ?? 8420);
 const coursesDir = resolve(process.env.LYCEUM_COURSES ?? join(root, 'courses'));
 const dataDir = resolve(process.env.LYCEUM_DATA ?? join(root, 'data'));
 const webDir = resolve(process.env.LYCEUM_WEB ?? join(root, 'packages', 'web', 'dist'));
-const extraHosts = (process.env.LYCEUM_HOSTS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-const extraOrigins = (process.env.LYCEUM_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const wifiPort = Number(process.env.LYCEUM_WIFI_PORT ?? port + 1);
 const shouldOpen = process.argv.includes('--open');
 
 function openBrowser(url: string) {
@@ -31,13 +30,14 @@ async function main() {
   const library = new CourseLibrary(coursesDir);
   await library.start(true);
   const stopBackups = scheduleBackups(store, join(dataDir, 'backups'), (m) => console.log(m));
-  const detectHost = process.env.LYCEUM_TAILSCALE === 'off' ? undefined : () => detectTailscaleName();
+  const wifi = new WifiAccess({ dir: dataDir, port: wifiPort, mainPort: port });
   const sourceChecker = new SourceChecker({ baseUrl: process.env.LYCEUM_CROSSREF || undefined });
   const coursePromptPath = join(root, 'COURSE_PROMPT.md');
-  const app = buildApp({ store, library, webDir, port, extraHosts, extraOrigins, coursePromptPath, sourceChecker, detectHost });
+  const app = buildApp({ store, library, webDir, port, coursePromptPath, sourceChecker, wifi });
 
   const shutdown = async () => {
     stopBackups();
+    await wifi.close();
     await app.close();
     await library.stop();
     store.close();
@@ -46,11 +46,16 @@ async function main() {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
-  // Listen on the loopback address only; the phone reaches it through Tailscale Serve (M6).
+  // The app itself listens on the loopback address only. Paired phones use the separate
+  // Wi-Fi listener (wifi.ts), which is off until it is turned on in Settings.
   await app.listen({ host: '127.0.0.1', port });
+  await wifi.attach((req, res) => app.routing(req, res));
   const url = `http://localhost:${port}`;
   console.log(`Lyceum is running at ${url}`);
   console.log(`Courses folder: ${coursesDir}`);
+  const w = wifi.status();
+  if (w.running) console.log(`Wi-Fi access for paired phones is on (port ${w.port}).`);
+  else if (w.error) console.error(`Wi-Fi access is not running: ${w.error}`);
   console.log('Press Ctrl+C to stop.');
   if (shouldOpen) openBrowser(url);
 }

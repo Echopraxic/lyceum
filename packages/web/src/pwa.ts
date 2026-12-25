@@ -1,6 +1,7 @@
 // The installed app: service worker registration, the "update ready" signal and
 // Chrome's install prompt. Updates wait until the learner reloads (never mid-test).
 import { useEffect, useState } from 'react';
+import { isNative } from './native';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -56,7 +57,7 @@ export function useUpdateReady(): { ready: boolean; reload: () => void } {
 
 /** True when running as the installed app rather than a browser tab. */
 export function isStandalone(): boolean {
-  return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  return isNative() || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
 /** This browser is the computer itself (the server), where installing makes no sense. */

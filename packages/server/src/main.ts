@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
@@ -27,6 +28,8 @@ function openBrowser(url: string) {
 
 async function main() {
   const store = new EventStore(join(dataDir, 'progress.db'));
+  // A fresh copy of the project has no courses folder yet.
+  mkdirSync(coursesDir, { recursive: true });
   const library = new CourseLibrary(coursesDir);
   await library.start(true);
   const stopBackups = scheduleBackups(store, join(dataDir, 'backups'), (m) => console.log(m));

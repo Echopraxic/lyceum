@@ -284,3 +284,9 @@ The learner asked for coding projects to carry their own weight in a new course,
 
 - `node scripts/build-apk.mjs` calls the Android command-line tools directly. It looks for them through `JAVA_HOME` and `ANDROID_HOME`, then in `%LOCALAPPDATA%\Lyceum\jdk` and `%LOCALAPPDATA%\Lyceum\android-sdk`. It needs a JDK (17 or later), `platforms;android-35` and `build-tools;35.0.1`.
 - The signing key is made on first use in `data/android/`, which is never committed. **Back it up:** Android installs an update only if it is signed with the same key. Without it, the app has to be uninstalled first, which deletes the progress on the phone that has not synced.
+
+## GitHub (2026-12-24)
+
+- **Checks on every push** (`.github/workflows/ci.yml`): types and unit tests on Linux and Windows, browser tests, and an Android build signed with a throwaway key. The real signing key never leaves `data/android/`.
+- **`.npmrc` turns off dependency install scripts.** better-sqlite3 ships ready-made binaries, but npm tries to compile it when installing from the lockfile, which fails on Windows without C++ tools. No dependency needs its install script.
+- The server creates the `courses` folder when it is missing, as on a fresh copy.

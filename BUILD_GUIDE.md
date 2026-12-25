@@ -319,7 +319,7 @@ Look: a quiet study tool. Good reading typography, one accent color, plenty of s
 
 1. Build the app on the computer: `node scripts/build-apk.mjs`. Copy `android/dist/lyceum.apk` to the phone and open it to install.
 2. On the computer, in Settings > Phone setup, let paired phones reach Lyceum over Wi-Fi and choose **Pair a phone**.
-3. In the app, scan the code (or paste it as text). Pairing is done once.
+3. In the app, scan the code, or type the ten characters shown with it. Pairing is done once.
 
 Settings > Phone setup turns Wi-Fi access on and off, shows the pairing code and lists paired phones, each with a Remove button. Away from home the app works offline and syncs on return.
 

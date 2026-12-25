@@ -11,6 +11,7 @@ import { buildApp } from './app';
 import { fingerprint, makeCertificate } from './certificate';
 import { CourseLibrary } from './library';
 import { EventStore } from './store';
+import { computerProof, deriveKey, phoneProof } from './typed-code';
 import { PAIRING_MS, WifiAccess, homeAddresses } from './wifi';
 
 const SAMPLE = resolve(__dirname, '../../../fixtures/sample-course/intro-bayes');
@@ -158,6 +159,46 @@ describe('Wi-Fi access', () => {
     clock = new Date(clock.getTime() + PAIRING_MS + 1);
     expect((await call('POST', '/pair', { body: { code: late } })).status).toBe(403);
     expect((await call('POST', '/pair', { body: { code: 'x'.repeat(5000) } })).status).toBe(413);
+  });
+
+  describe('a typed code', () => {
+    const SALT = Buffer.alloc(16, 7);
+    const typed = async () => ((await local('POST', '/api/wifi/pair', {})).json() as { typed: string }).typed.replace('-', '').slice(0, 8);
+    const prove = async (secret: string, print: string) => {
+      const derived = await deriveKey(secret, SALT);
+      return { derived, body: { salt: SALT.toString('base64url'), proof: phoneProof(derived, print), name: 'Typed' } };
+    };
+
+    it('pairs once, and the computer proves it knows the code too', async () => {
+      await turnOn();
+      const print = (await call('GET', '/pair')).fingerprint;
+      const { derived, body } = await prove(await typed(), print);
+      const { status, json } = await call('POST', '/pair', { body });
+      expect(status).toBe(200);
+      expect(json.proof).toBe(computerProof(derived, print, json.key as string));
+      expect((await call('GET', '/api/courses', { key: json.key as string })).status).toBe(200);
+      expect((await call('POST', '/pair', { body })).status).toBe(403);
+    });
+
+    it('is refused when the phone saw another certificate, and when it is late', async () => {
+      await turnOn();
+      const secret = await typed();
+      expect((await call('POST', '/pair', { body: (await prove(secret, 'x'.repeat(43))).body })).status).toBe(403);
+      const print = (await call('GET', '/pair')).fingerprint;
+      clock = new Date(clock.getTime() + PAIRING_MS + 1);
+      expect((await call('POST', '/pair', { body: (await prove(secret, print)).body })).status).toBe(403);
+    });
+
+    it('stops working after five wrong tries, even sent together; scanning still works', async () => {
+      await turnOn();
+      const print = (await call('GET', '/pair')).fingerprint;
+      const link = await local('POST', '/api/wifi/pair', {}).then((r) => r.json() as { link: string; typed: string });
+      const right = await prove(link.typed.replace('-', '').slice(0, 8), print);
+      const wrong = await Promise.all(Array.from({ length: 6 }, () => call('POST', '/pair', { body: { ...right.body, proof: 'A'.repeat(43) } })));
+      expect(wrong.map((r) => r.status)).toEqual(Array(6).fill(403));
+      expect((await call('POST', '/pair', { body: right.body })).status).toBe(403);
+      expect((await call('POST', '/pair', { body: { code: new URL(link.link).searchParams.get('c') } })).status).toBe(200);
+    });
   });
 
   it('never lets a phone see or change Wi-Fi settings, however the path is written', async () => {

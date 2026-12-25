@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../app-state';
-import { nativeInfo, pairWithComputer, unpairComputer } from '../native';
+import { nativeInfo, openedLink, pairWithComputer, unpairComputer } from '../native';
 
 interface WifiStatus {
   enabled: boolean;
@@ -10,6 +10,12 @@ interface WifiStatus {
   port: number;
   addresses: string[];
   phones: Array<{ id: string; name: string; pairedAt: string }>;
+}
+
+interface Pairing {
+  link: string;
+  typed: string;
+  expiresAt: string;
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
@@ -42,7 +48,7 @@ function QrCode({ text }: { text: string }) {
 /** On the computer: turn on Wi-Fi access, show a pairing code, list paired phones. */
 export function PhoneSetup() {
   const [wifi, setWifi] = useState<WifiStatus | null>(null);
-  const [pairing, setPairing] = useState<{ link: string; expiresAt: string } | null>(null);
+  const [pairing, setPairing] = useState<Pairing | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,7 +97,7 @@ export function PhoneSetup() {
       setPairing(null);
       setWifi(await api<WifiStatus>('/api/wifi', { enabled }));
     });
-  const pair = () => act(async () => setPairing(await api<{ link: string; expiresAt: string }>('/api/wifi/pair', {})));
+  const pair = () => act(async () => setPairing(await api<Pairing>('/api/wifi/pair', {})));
   const remove = (id: string) => act(async () => setWifi(await api<WifiStatus>(`/api/wifi/phones/${encodeURIComponent(id)}/remove`, {})));
 
   return (
@@ -121,15 +127,10 @@ export function PhoneSetup() {
           )}
           {pairing && (
             <div className="pairing">
-              <p>In the Lyceum app on the phone, open Settings, choose Scan the code, and point the camera here. The code works once, for ten minutes.</p>
+              <p>In the Lyceum app on the phone, open Settings and choose Scan the code. It works once, for ten minutes.</p>
               <QrCode text={pairing.link} />
-              <details>
-                <summary>No camera? Use the code as text</summary>
-                <p className="meta">Copy this to the phone and paste it in the app. Treat it like a password until it is used.</p>
-                <p>
-                  <code className="pairing-text">{pairing.link}</code>
-                </p>
-              </details>
+              <p>Or type this code in the app:</p>
+              <p className="pairing-code">{pairing.typed}</p>
               <p>
                 <button type="button" className="button button-quiet" onClick={() => setPairing(null)}>
                   Close
@@ -197,7 +198,7 @@ function Scanner({ onCode, onError }: { onCode: (text: string) => void; onError:
           handlers.current.onCode(hit.data);
         }, 200);
       } catch {
-        if (!stopped) handlers.current.onError('The camera isn’t available. Allow it for Lyceum in Android’s settings, or paste the code as text.');
+        if (!stopped) handlers.current.onError('The camera isn’t available. Allow it for Lyceum in Android’s settings, or type the code instead.');
       }
     })();
     return () => {
@@ -215,6 +216,12 @@ export function ComputerLink() {
   const [info, setInfo] = useState(nativeInfo);
   const [scanning, setScanning] = useState(false);
   const [text, setText] = useState('');
+  /** From the phone's own camera app. Another app could send one too, so it is confirmed first. */
+  const [opened, setOpened] = useState('');
+  useEffect(() => {
+    const link = openedLink();
+    if (link) setOpened(link);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -252,6 +259,29 @@ export function ComputerLink() {
       ) : (
         <p>On the computer, open Lyceum, go to Settings, turn on Wi-Fi access and choose Pair a phone. Both devices need to be on the same Wi-Fi.</p>
       )}
+      {opened && (
+        <div className="pairing">
+          <p>
+            Pair with the computer at {new URLSearchParams(opened.split('?')[1]).get('h')?.split(',')[0]}? Continue only if you just made this code in Lyceum on your own computer. Your progress is sent to it.
+          </p>
+          <p className="settings-actions">
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => {
+                setOpened('');
+                void pair(opened);
+              }}
+            >
+              Pair with this computer
+            </button>
+            <button type="button" className="button button-quiet" onClick={() => setOpened('')}>
+              Cancel
+            </button>
+          </p>
+        </div>
+      )}
       {scanning && (
         <Scanner
           onCode={(code) => void pair(code)}
@@ -262,7 +292,7 @@ export function ComputerLink() {
         />
       )}
       <p className="settings-actions">
-        <button type="button" className={info.paired || scanning ? 'button button-secondary' : 'button'} disabled={busy} onClick={() => setScanning(!scanning)}>
+        <button type="button" className={info.paired || scanning || opened ? 'button button-secondary' : 'button'} disabled={busy} onClick={() => setScanning(!scanning)}>
           {busy ? 'Pairing…' : scanning ? 'Stop scanning' : info.paired ? 'Pair again' : 'Scan the code'}
         </button>
         {info.paired && (
@@ -279,7 +309,7 @@ export function ComputerLink() {
         )}
       </p>
       <details>
-        <summary>Paste the code as text</summary>
+        <summary>Type the code</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -288,7 +318,7 @@ export function ComputerLink() {
         >
           <div className="field">
             <label htmlFor="pair-text">Pairing code</label>
-            <input id="pair-text" type="text" value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <input id="pair-text" type="text" value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" placeholder="K7QXM-3PD52" spellCheck={false} />
           </div>
           <p>
             <button type="submit" className="button button-secondary" disabled={busy || !text.trim()}>

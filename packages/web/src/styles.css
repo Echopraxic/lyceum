@@ -2153,9 +2153,13 @@ a.item-title:hover {
   background: #fff;
   border-radius: 8px;
 }
-.pairing-text {
+.pairing-code {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  font-size: 0.8125rem;
+  user-select: all;
 }
 .scanner {
   display: block;

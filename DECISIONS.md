@@ -277,6 +277,9 @@ The learner asked for coding projects to carry their own weight in a new course,
 - The certificate is self-signed and made on the computer (`data/wifi-certificate.json`). The pairing code carries its fingerprint, and the app accepts only that certificate.
 - A pairing code works once, for ten minutes. Each phone gets its own key; the computer stores only a hash of it (`data/wifi.json`). Removing a phone in Settings ends its access at once.
 - Paired phones can't change Wi-Fi settings, make pairing codes or remove phones. The web app itself is not served over Wi-Fi.
+- **A code can also be typed** (`typed-code.ts`, `Pairing.java`): ten characters, eight random and two for the end of the computer's address. The phone fetches the certificate first, then each side proves it knows the code over that certificate; the code is never sent. Five wrong tries end it. The address part assumes a home network whose addresses differ only in the last number; otherwise scan.
+- The phone's own camera app can open a scanned code in Lyceum. Any app or web page could send such a link, so the app asks before pairing.
+- Pairing tries for up to three rounds of five seconds. On the learner's network the first contact from the phone failed and a later one worked. The app now says what went wrong (different network, no answer, refused).
 - After pairing, the phone sends all its events and asks for all of the computer's. Events already present are skipped, so pairing again is harmless.
 - The phone syncs every 30 seconds while open instead of every 3, to save battery.
 
@@ -290,3 +293,4 @@ The learner asked for coding projects to carry their own weight in a new course,
 - **Checks on every push** (`.github/workflows/ci.yml`): types and unit tests on Linux and Windows, browser tests, and an Android build signed with a throwaway key. The real signing key never leaves `data/android/`.
 - **`.npmrc` turns off dependency install scripts.** better-sqlite3 ships ready-made binaries, but npm tries to compile it when installing from the lockfile, which fails on Windows without C++ tools. No dependency needs its install script.
 - The server creates the `courses` folder when it is missing, as on a fresh copy.
+- **MIT license**, and the Android app is published as a GitHub release (learner's choice). Releases are built and signed on the learner's computer. The learner's own courses are never published: `courses/` and `data/` are git-ignored, and only the sample course is in the repository.

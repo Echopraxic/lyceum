@@ -74,18 +74,22 @@ Your progress is stored in the `data` folder, with a daily backup. You can also 
 
 A small Android app (1.6 MB, Android 8 or later) keeps downloaded courses on the phone and syncs with your computer over home Wi-Fi. There is no iPhone app.
 
-You build the app yourself, so it is signed with your own key. You need:
-
-- a Java JDK, version 17 or later, with `JAVA_HOME` set;
-- the [Android SDK](https://developer.android.com/studio#command-line-tools-only) with `platforms;android-35` and `build-tools;35.0.1`, and `ANDROID_HOME` set.
-
-Then:
-
-1. Run `node scripts/build-apk.mjs`. Copy `android/dist/lyceum.apk` to the phone and open it to install.
+1. On the phone, download `lyceum.apk` from the [latest release](https://github.com/Echopraxic/lyceum/releases/latest) and open it. It isn't on an app store, so Android asks you to allow the install.
 2. On the computer, open **Settings > Phone setup**, turn on Wi-Fi access and choose **Pair a phone**.
-3. In the app, scan the code.
+3. In the app, scan the code, or type the ten characters shown under it.
 
-Back up `data/android` after the first build. It holds your signing key, and Android only accepts updates signed with the same one.
+<details>
+<summary>Build the app yourself</summary>
+
+You need a Java JDK (17 or later) with `JAVA_HOME` set, and the [Android SDK](https://developer.android.com/studio#command-line-tools-only) with `platforms;android-35` and `build-tools;35.0.1` and `ANDROID_HOME` set. Then run:
+
+```sh
+node scripts/build-apk.mjs
+```
+
+The app is written to `android/dist/lyceum.apk`, signed with a key made on first use in `data/android`. Back that folder up: Android only accepts updates signed with the same key. For the same reason, your build can't update an app installed from a release, or the other way round.
+
+</details>
 
 ## Privacy
 
@@ -113,3 +117,7 @@ npm run test:e2e -- --workers=3   # browser tests
 Progress is an append-only list of events. The computer and phone swap the events they are missing, and both work out the same grades from them.
 
 [BUILD_GUIDE.md](BUILD_GUIDE.md) is the design, including the course file format. [DECISIONS.md](DECISIONS.md) records why things are the way they are.
+
+## License
+
+[MIT](LICENSE)

@@ -57,6 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(access).toBeChecked();
         await page.getByRole('button', { name: 'Pair a phone' }).click();
         await expect(page.getByRole('img', { name: 'Pairing code to scan with the Lyceum app' })).toBeVisible();
+        await expect(page.locator('.pairing-code')).toHaveText(/^[0-9A-Z]{5}-[0-9A-Z]{5}:\d+$/);
         await noSidewaysScroll(page);
         await shot(page, `${prefix}-settings-pairing`);
         await access.click();

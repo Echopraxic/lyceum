@@ -58,6 +58,8 @@ public final class MainActivity extends Activity {
     private final ExecutorService work = Executors.newFixedThreadPool(3);
     private PermissionRequest cameraRequest;
     private ValueCallback<Uri[]> fileCallback;
+    /** A pairing code another app opened, until the page has shown it. */
+    private volatile String openedLink;
     private String saveId;
     private String saveText;
 
@@ -101,7 +103,23 @@ public final class MainActivity extends Activity {
             }
         });
         String url = saved == null ? null : saved.getString("url");
-        web.loadUrl(url != null && url.startsWith(HOME) ? url : HOME);
+        boolean linked = saved == null && takeLink(getIntent());
+        web.loadUrl(linked ? HOME + "settings" : url != null && url.startsWith(HOME) ? url : HOME);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (takeLink(intent)) web.loadUrl(HOME + "settings");
+    }
+
+    /** Any app or web page can open such a link, so it is only shown: the learner decides. */
+    private boolean takeLink(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        String link = intent.getDataString();
+        if (link == null || link.length() > 500 || !link.startsWith("lyceum://pair?")) return false;
+        openedLink = link;
+        return true;
     }
 
     @Override
@@ -339,6 +357,14 @@ public final class MainActivity extends Activity {
                 String problem = computer.pair(link);
                 tell(id, problem == null ? 200 : 400, problem == null ? "" : problem);
             });
+        }
+
+        /** The pairing code another app opened, once, or an empty string. */
+        @JavascriptInterface
+        public String openedLink() {
+            String link = openedLink;
+            openedLink = null;
+            return link == null ? "" : link;
         }
 
         /** The page's theme changed: match the system bars. */

@@ -24,6 +24,13 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <!-- A pairing code read by the phone's own camera app. The app asks before using it. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="lyceum" android:host="pair" />
+      </intent-filter>
     </activity>
   </application>
 </manifest>

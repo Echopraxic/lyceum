@@ -67,6 +67,10 @@ run(join(bt, exe('aapt2')), [
 ]);
 const files = (dir) => readdirSync(dir, { recursive: true }).map((f) => join(dir, f)).filter((f) => statSync(f).isFile());
 run(join(jdk, 'bin', exe('javac')), ['-nowarn', '-Xlint:-options', '-source', '17', '-target', '17', '-encoding', 'UTF-8', '-classpath', platform, '-d', join(tmp, 'classes'), ...files(join(src, 'src'))]);
+// The phone's half of typed pairing codes must match the server's.
+mkdirSync(join(tmp, 'check'));
+run(join(jdk, 'bin', exe('javac')), ['-encoding', 'UTF-8', '-d', join(tmp, 'check'), join(src, 'src/app/lyceum/Pairing.java'), join(src, 'test/PairingCheck.java')]);
+run(java, ['-cp', join(tmp, 'check'), 'app.lyceum.PairingCheck']);
 run(java, ['-cp', join(bt, 'lib/d8.jar'), 'com.android.tools.r8.D8', debug ? '--debug' : '--release', '--min-api', String(MIN_API), '--lib', platform, '--output', join(tmp, 'add'), ...files(join(tmp, 'classes'))]);
 // The web files go in with the code here, not through aapt2 -A: on Windows aapt2 writes their
 // paths with backslashes, and Android then can't find them.

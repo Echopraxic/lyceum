@@ -3,15 +3,20 @@ package app.lyceum;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
-import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
@@ -32,7 +38,8 @@ import org.json.JSONObject;
  * All of it stays in the app's private storage; the web page never sees the key.
  */
 final class Computer {
-    private static final int CONNECT_MS = 2500;
+    private static final String NO_WIFI = "Connect this phone to the same Wi-Fi as the computer first.";
+    private static final int CONNECT_MS = 5000;
     private static final int READ_MS = 60_000;
 
     /** The computer answered, with any HTTP status. */
@@ -72,39 +79,91 @@ final class Computer {
         prefs.edit().clear().apply();
     }
 
-    /** Pair from the computer's code. Returns null if it worked, otherwise a message for the learner. */
-    String pair(String link) {
-        Uri uri = Uri.parse(link);
-        if (!"lyceum".equals(uri.getScheme()) || !"pair".equals(uri.getHost()) || uri.isOpaque()) return "That isn't a Lyceum pairing code.";
-        String hosts = uri.getQueryParameter("h");
-        String port = uri.getQueryParameter("p");
-        String print = uri.getQueryParameter("f");
-        String code = uri.getQueryParameter("c");
-        if (!"1".equals(uri.getQueryParameter("v"))) return "This code is from a different version of Lyceum. Update the app.";
-        if (hosts == null || !hosts.matches("[0-9.]{7,15}(,[0-9.]{7,15}){0,3}") || port == null || !port.matches("\\d{1,5}") || print == null || !print.matches("[\\w-]{43}") || code == null)
-            return "The pairing code is incomplete. Try scanning it again.";
-        Network network = homeNetwork();
-        if (network == null) return "Connect this phone to the same Wi-Fi as the computer first.";
-        try {
-            JSONObject body = new JSONObject().put("code", code).put("name", Build.MODEL);
-            Answer answer = null;
-            for (String host : hosts.split(",")) {
+    /** Pair from the computer's code, scanned or typed. Returns null if it worked, otherwise a message for the learner. */
+    String pair(String text) {
+        String code = text.trim();
+        Network wifi = homeNetwork();
+        if (code.regionMatches(true, 0, "lyceum:", 0, 7)) {
+            Uri uri = Uri.parse(code);
+            if (uri.isOpaque() || !"pair".equals(uri.getHost())) return "That isn't a Lyceum pairing code.";
+            String hosts = uri.getQueryParameter("h");
+            String port = uri.getQueryParameter("p");
+            String print = uri.getQueryParameter("f");
+            String secret = uri.getQueryParameter("c");
+            if (!"1".equals(uri.getQueryParameter("v"))) return "This code is from a different version of Lyceum. Update the app.";
+            if (hosts == null || !hosts.matches("[0-9.]{7,15}(,[0-9.]{7,15}){0,3}") || port == null || !port.matches("\\d{1,5}") || print == null || !print.matches("[\\w-]{43}") || secret == null)
+                return "The pairing code is incomplete. Try scanning it again.";
+            if (wifi == null) return NO_WIFI;
+            return pair(wifi, hosts, Integer.parseInt(port), print, secret, null);
+        }
+        Pairing typed = Pairing.parse(code);
+        if (typed == null) return "That isn't a Lyceum pairing code. It has ten letters and numbers, like K7QXM-3PD52.";
+        if (wifi == null) return NO_WIFI;
+        String own = ownAddress(wifi);
+        if (own == null) return "This phone has no usable Wi-Fi address. Scan the code instead.";
+        return pair(wifi, own.substring(0, own.lastIndexOf('.') + 1) + typed.host, typed.port, null, null, typed);
+    }
+
+    private String pair(Network wifi, String hosts, int port, String expected, String secret, Pairing typed) {
+        // Find the computer first. Nothing secret is sent yet, so this can be repeated: on some
+        // Wi-Fi networks the first contact between two devices takes several seconds.
+        String host = null;
+        String print = null;
+        IOException problem = null;
+        for (int round = 0; round < 3 && print == null; round++) {
+            for (String h : hosts.split(",")) {
                 try {
-                    answer = send(network, host, Integer.parseInt(port), print, null, "POST", "/pair", body.toString());
-                    hosts = first(host, hosts);
+                    print = seenPrint(wifi, h, port);
+                    host = h;
                     break;
                 } catch (IOException e) {
-                    // Try the computer's next address.
+                    problem = e;
                 }
             }
-            if (answer == null) return "The computer didn't answer. Check that both are on the same Wi-Fi, that Lyceum is running, and that the computer's firewall allows Node.js.";
+        }
+        if (print == null) return explain(problem, ownAddress(wifi), hosts.split(",")[0], port);
+        if (expected != null && !expected.equals(print)) return "Another device answered at " + host + ". Make a new code on the computer and try again.";
+        try {
+            JSONObject body = new JSONObject().put("name", Build.MODEL);
+            byte[] key = null;
+            if (typed == null) {
+                body.put("code", secret);
+            } else {
+                byte[] salt = new byte[16];
+                new SecureRandom().nextBytes(salt);
+                key = Pairing.deriveKey(typed.secret, salt);
+                body.put("salt", Pairing.base64(salt)).put("proof", Pairing.phoneProof(key, print));
+            }
+            Answer answer = send(wifi, host, port, print, null, "POST", "/pair", body.toString());
             JSONObject reply = new JSONObject(answer.text());
             if (answer.status != 200) return reply.optString("error", "The computer refused the code.");
-            prefs.edit().putString("hosts", hosts).putInt("port", Integer.parseInt(port)).putString("print", print).putString("key", reply.getString("key")).commit();
+            String phoneKey = reply.getString("key");
+            // Without this, anything on the Wi-Fi could accept a typed code and pose as the computer.
+            if (typed != null && !Pairing.same(Pairing.computerProof(key, print, phoneKey), reply.optString("proof"))) return "The device at " + host + " doesn't know this code, so it isn't your computer. Nothing was sent to it.";
+            prefs.edit().putString("hosts", first(host, hosts)).putInt("port", port).putString("print", print).putString("key", phoneKey).commit();
             return null;
         } catch (Exception e) {
-            return "Pairing failed. Make a new code on the computer and try again.";
+            return "Pairing was interrupted (" + e.getClass().getSimpleName() + "). Make a new code on the computer and try again.";
         }
+    }
+
+    /** What stopped the phone from reaching the computer, in words that say what to do. */
+    private static String explain(IOException e, String own, String host, int port) {
+        String where = host + ", port " + port;
+        if (own != null && !own.substring(0, own.lastIndexOf('.')).equals(host.substring(0, host.lastIndexOf('.'))))
+            return "This phone (" + own + ") and the computer (" + host + ") seem to be on different networks. Connect both to the same Wi-Fi, not a guest network.";
+        // Android wraps the real reason, so look through all of them.
+        boolean timeout = false;
+        StringBuilder reasons = new StringBuilder();
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            timeout |= t instanceof SocketTimeoutException;
+            reasons.append(t.getMessage()).append(' ');
+        }
+        if (e instanceof SSLException) return "Something answered at " + where + ", but not with a secure connection. Restart Lyceum on the computer and try again.";
+        if (timeout) return "The computer didn't answer at " + where + ". Check that Lyceum is running and that the computer's firewall allows Node.js, then try again.";
+        if (reasons.indexOf("ECONNREFUSED") >= 0) return "The computer was found at " + host + ", but Lyceum isn't answering there. Check that it is running and that Wi-Fi access is on in its Settings.";
+        if (reasons.indexOf("EPERM") >= 0) return "Android didn't let the app use the Wi-Fi. If a VPN is on, turn it off and try again.";
+        return "The computer couldn't be reached at " + where + " (" + e.getClass().getSimpleName() + ").";
     }
 
     /** Send a request to the paired computer. Throws IOException when it can't be reached. */
@@ -119,31 +178,71 @@ final class Computer {
                 Answer answer = send(network, host, prefs.getInt("port", 0), prefs.getString("print", ""), prefs.getString("key", ""), method, path, body);
                 if (!hosts.startsWith(host)) prefs.edit().putString("hosts", first(host, hosts)).apply();
                 return answer;
-            } catch (IOException e) {
+            } catch (Unreachable e) {
                 last = e;
             }
         }
         throw last;
     }
 
-    private static Answer send(Network network, String host, int port, String print, String key, String method, String path, String body) throws IOException {
+    /** No connection was made, so the request was never sent and is safe to try elsewhere. */
+    private static final class Unreachable extends IOException {
+        Unreachable(IOException cause) {
+            super(cause);
+        }
+    }
+
+    private static HttpsURLConnection open(Network network, String host, int port, String path, SSLSocketFactory trust) throws IOException {
         // Opened on the Wi-Fi network itself, so it can't go out over mobile data.
         HttpsURLConnection c = (HttpsURLConnection) network.openConnection(new URL("https", host, port, path));
-        c.setSSLSocketFactory(onlyTrust(print));
-        // The certificate check above is stricter than a name check: exactly one certificate passes.
+        c.setSSLSocketFactory(trust);
+        // The certificate check is stricter than a name check: exactly one certificate passes.
         c.setHostnameVerifier((name, session) -> true);
         c.setConnectTimeout(CONNECT_MS);
         c.setReadTimeout(READ_MS);
         c.setInstanceFollowRedirects(false);
         c.setUseCaches(false);
-        c.setRequestMethod(method);
         c.setRequestProperty("User-Agent", "LyceumApp (Android)");
+        return c;
+    }
+
+    /** The fingerprint of whatever certificate is presented there. Used only to pair; nothing is sent. */
+    private static String seenPrint(Network network, String host, int port) throws IOException {
+        // A plain connection first: HTTPS connections on Android don't say why they failed.
+        try (Socket s = network.getSocketFactory().createSocket()) {
+            s.connect(new InetSocketAddress(host, port), CONNECT_MS);
+        }
+        String[] seen = new String[1];
+        HttpsURLConnection c = open(network, host, port, "/pair", trust((print) -> {
+            seen[0] = print;
+            return true;
+        }));
+        try {
+            c.setReadTimeout(CONNECT_MS);
+            c.connect();
+        } finally {
+            c.disconnect();
+        }
+        if (seen[0] == null) throw new IOException("no certificate");
+        return seen[0];
+    }
+
+    private static Answer send(Network network, String host, int port, String print, String key, String method, String path, String body) throws IOException {
+        HttpsURLConnection c = open(network, host, port, path, onlyTrust(print));
+        c.setRequestMethod(method);
         if (key != null) c.setRequestProperty("Authorization", "Bearer " + key);
-        if (body != null) {
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = body == null ? null : body.getBytes(StandardCharsets.UTF_8);
+        if (bytes != null) {
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
             c.setFixedLengthStreamingMode(bytes.length);
+        }
+        try {
+            c.connect();
+        } catch (IOException e) {
+            throw new Unreachable(e);
+        }
+        if (bytes != null) {
             try (OutputStream out = c.getOutputStream()) {
                 out.write(bytes);
             }
@@ -163,6 +262,13 @@ final class Computer {
         return null;
     }
 
+    private String ownAddress(Network network) {
+        LinkProperties link = networks.getLinkProperties(network);
+        if (link == null) return null;
+        for (LinkAddress a : link.getLinkAddresses()) if (a.getAddress() instanceof Inet4Address) return a.getAddress().getHostAddress();
+        return null;
+    }
+
     private static String first(String host, String hosts) {
         List<String> order = new ArrayList<>();
         order.add(host);
@@ -173,10 +279,20 @@ final class Computer {
     private static String lastPrint;
     private static SSLSocketFactory lastFactory;
 
+    private interface Check {
+        boolean accepts(String print);
+    }
+
     /** Accept only the certificate with this SHA-256 fingerprint. Kept, so connections can be reused. */
-    private static synchronized SSLSocketFactory onlyTrust(final String print) throws IOException {
-        if (print.equals(lastPrint)) return lastFactory;
-        final byte[] wanted = Base64.decode(print, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+    private static synchronized SSLSocketFactory onlyTrust(String print) throws IOException {
+        if (!print.equals(lastPrint)) {
+            lastFactory = trust((seen) -> Pairing.same(seen, print));
+            lastPrint = print;
+        }
+        return lastFactory;
+    }
+
+    private static SSLSocketFactory trust(Check check) throws IOException {
         X509TrustManager pin = new X509TrustManager() {
             @Override
             public void checkClientTrusted(X509Certificate[] chain, String type) throws CertificateException {
@@ -185,13 +301,13 @@ final class Computer {
 
             @Override
             public void checkServerTrusted(X509Certificate[] chain, String type) throws CertificateException {
+                String print;
                 try {
-                    byte[] got = MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded());
-                    if (MessageDigest.isEqual(got, wanted)) return;
+                    print = Pairing.base64(MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded()));
                 } catch (Exception e) {
                     throw new CertificateException(e);
                 }
-                throw new CertificateException("not the paired computer");
+                if (!check.accepts(print)) throw new CertificateException("not the paired computer");
             }
 
             @Override
@@ -202,9 +318,7 @@ final class Computer {
         try {
             SSLContext tls = SSLContext.getInstance("TLS");
             tls.init(null, new TrustManager[] {pin}, new SecureRandom());
-            lastFactory = tls.getSocketFactory();
-            lastPrint = print;
-            return lastFactory;
+            return tls.getSocketFactory();
         } catch (java.security.GeneralSecurityException e) {
             throw new IOException(e);
         }

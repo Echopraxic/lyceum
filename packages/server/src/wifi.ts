@@ -12,6 +12,7 @@ import { createServer, type Server } from 'node:https';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { fingerprint, makeCertificate, type KeyAndCert } from './certificate';
+import { TYPED_TRIES, computerProof, deriveKey, makeTypedCode, phoneProof, sameProof } from './typed-code';
 
 export const PAIRING_MS = 10 * 60 * 1000;
 const MAX_PAIR_BODY = 2000;
@@ -74,7 +75,8 @@ export class WifiAccess {
   private saved: Saved = { enabled: false, phones: [] };
   private server: Server | null = null;
   private error: string | null = null;
-  private code: { hash: string; expires: number } | null = null;
+  /** One pairing at a time: scanned (hash) or typed. Using either ends both. */
+  private code: { hash: string; typed: string; triesLeft: number; expires: number } | null = null;
   private forward: Handler | null = null;
   private readonly fromWifi = new WeakSet<IncomingMessage>();
   private readonly now: () => Date;
@@ -178,14 +180,15 @@ export class WifiAccess {
   }
 
   /** A new pairing code. It replaces any earlier one. */
-  startPairing(): { link: string; expiresAt: string } | null {
+  startPairing(): { link: string; typed: string; expiresAt: string } | null {
     const { addresses } = this.status();
     if (!this.server || !addresses.length) return null;
     const code = randomBytes(24).toString('base64url');
     const expires = this.now().getTime() + PAIRING_MS;
-    this.code = { hash: sha256(code), expires };
+    const typed = makeTypedCode(addresses[0]!, this.opts.port);
+    this.code = { hash: sha256(code), typed: typed.secret, triesLeft: TYPED_TRIES, expires };
     const q = new URLSearchParams({ v: '1', h: addresses.join(','), p: String(this.opts.port), f: fingerprint(this.keyAndCert().cert), c: code });
-    return { link: `lyceum://pair?${q.toString()}`, expiresAt: new Date(expires).toISOString() };
+    return { link: `lyceum://pair?${q.toString()}`, typed: typed.text, expiresAt: new Date(expires).toISOString() };
   }
 
   removePhone(id: string): boolean {
@@ -222,21 +225,29 @@ export class WifiAccess {
       text += String(chunk);
       if (text.length > MAX_PAIR_BODY) return send(res, 413, { error: 'Too long.' });
     }
-    let body = null as { code?: unknown; name?: unknown } | null;
+    let body = null as { code?: unknown; salt?: unknown; proof?: unknown; name?: unknown } | null;
     try {
       body = JSON.parse(text) as typeof body;
     } catch {
       // Handled below as a wrong code.
     }
-    const code = typeof body?.code === 'string' ? body.code : '';
-    if (!this.code || this.now().getTime() > this.code.expires || !same(this.code.hash, sha256(code))) {
-      return send(res, 403, { error: 'This pairing code has expired or was already used. Make a new one on the computer.' });
-    }
-    this.code = null;
+    const refuse = () => send(res, 403, { error: 'This pairing code is wrong, has expired or was already used. Check it, or make a new one on the computer.' });
+    const current = this.code;
+    if (!current || this.now().getTime() > current.expires) return refuse();
     const key = randomBytes(32).toString('base64url');
+    let proof: string | undefined;
+    if (typeof body?.proof === 'string' && typeof body.salt === 'string' && /^[\w-]{22}$/.test(body.salt)) {
+      // Counted before the slow part, so tries sent at the same moment all count.
+      if (current.triesLeft-- <= 0) return refuse();
+      const derived = await deriveKey(current.typed, Buffer.from(body.salt, 'base64url'));
+      const print = fingerprint(this.keyAndCert().cert);
+      if (this.code !== current || !sameProof(phoneProof(derived, print), body.proof)) return refuse();
+      proof = computerProof(derived, print, key);
+    } else if (!same(current.hash, sha256(typeof body?.code === 'string' ? body.code : ''))) return refuse();
+    this.code = null;
     const name = (typeof body?.name === 'string' ? body.name : '').replace(/[^\p{L}\p{N} .,_()'-]/gu, '').trim().slice(0, 60) || 'Android phone';
     this.saved.phones.push({ id: randomUUID(), name, keyHash: sha256(key), pairedAt: this.now().toISOString() });
     this.save();
-    send(res, 200, { key });
+    send(res, 200, { key, proof });
   }
 }

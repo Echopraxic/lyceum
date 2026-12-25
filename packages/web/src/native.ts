@@ -10,6 +10,7 @@ interface AndroidBridge {
   post(id: string, path: string, body: string): void;
   pair(id: string, link: string): void;
   unpair(): void;
+  openedLink(): string;
   theme(dark: boolean): void;
   saveFile(id: string, name: string, text: string): void;
 }
@@ -77,7 +78,12 @@ export async function appFetch(url: string, init?: RequestInit): Promise<Respons
   return res;
 }
 
-/** Pair with the computer from its QR code. Returns null when it worked, otherwise what went wrong. */
+/** A pairing code opened from another app, such as the camera. Given once. */
+export function openedLink(): string {
+  return window.LyceumAndroid!.openedLink();
+}
+
+/** Pair with the computer from its code, scanned or typed. Returns null when it worked, otherwise what went wrong. */
 export async function pairWithComputer(link: string): Promise<string | null> {
   const r = await ask((b, id) => b.pair(id, link.trim()));
   return r.status === 200 ? null : r.body;

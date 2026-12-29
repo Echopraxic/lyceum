@@ -14,9 +14,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      WORK: ${{ runner.temp }}/verify
     steps:
+      - name: Set the work folder
+        run: echo "WORK=$RUNNER_TEMP/verify" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: microsoft

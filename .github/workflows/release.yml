@@ -27,8 +27,9 @@ jobs:
     timeout-minutes: 20
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
-      LYCEUM_DATA: ${{ runner.temp }}/lyceum
     steps:
+      - name: Set the data folder
+        run: echo "LYCEUM_DATA=$RUNNER_TEMP/lyceum" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}

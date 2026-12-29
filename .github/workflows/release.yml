@@ -1,0 +1,67 @@
+name: Release
+
+# Builds the Android app and attaches lyceum.apk to the GitHub Release for a tag
+# (push a tag such as v0.3.0, or run it by hand with a tag name).
+#
+# The APK is signed with YOUR existing key, so phones with an earlier release can
+# update in place. Add two repository secrets once (Settings > Secrets and variables > Actions):
+#   LYCEUM_SIGNING_KEY       base64 of data/android/signing-key.p12
+#   LYCEUM_SIGNING_PASSWORD  contents of data/android/signing-password.txt
+# Without them the job stops rather than sign with a new key.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attach the APK to (e.g. v0.2.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Build and attach lyceum.apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      LYCEUM_DATA: ${{ runner.temp }}/lyceum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: 21
+      - name: Install the Android build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.1"'
+      - name: Restore the signing key
+        env:
+          KEY: ${{ secrets.LYCEUM_SIGNING_KEY }}
+          PASS: ${{ secrets.LYCEUM_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASS" ]; then
+            echo "::error::Add the LYCEUM_SIGNING_KEY and LYCEUM_SIGNING_PASSWORD secrets (see the top of this file)."
+            exit 1
+          fi
+          mkdir -p "$LYCEUM_DATA/android"
+          echo "$KEY" | base64 -d > "$LYCEUM_DATA/android/signing-key.p12"
+          printf '%s' "$PASS" > "$LYCEUM_DATA/android/signing-password.txt"
+      - run: npm ci
+      - run: node scripts/build-apk.mjs
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Lyceum ${TAG#v}" --generate-notes
+          gh release upload "$TAG" android/dist/lyceum.apk --clobber
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -rf "$LYCEUM_DATA/android"
